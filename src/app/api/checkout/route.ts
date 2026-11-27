@@ -38,28 +38,41 @@ export async function POST(request: Request) {
 
   // Prices always come from the database, never from the browser.
   const owned = await ownedCourseIds(user.id);
-  const bundle = found.docs.find((course) => course.isBundle);
-  const bundled = new Set((bundle?.includes ?? []).map(relationId));
+  // Every pack of the cart counts, not only the first one, so a course is never charged twice.
+  const bundled = new Set<number>();
+  for (const bundle of found.docs.filter((course) => course.isBundle)) {
+    const included = (bundle.includes ?? []).map(relationId).filter((id) => id > 0);
+    if (included.length === 0) {
+      // An empty pack would take the money and open nothing.
+      return NextResponse.json(
+        { error: "Ce pack n'est pas disponible pour le moment. Retirez-le du panier puis réessayez." },
+        { status: 400 },
+      );
+    }
+    if (included.every((id) => owned.has(id))) {
+      return NextResponse.json({ error: "Vous avez déjà accès à toutes les formations de ce pack." }, { status: 400 });
+    }
+    for (const id of included) bundled.add(id);
+  }
   const courses = found.docs.filter((course) => {
     if (course.isBundle) return true;
     return !owned.has(course.id) && !bundled.has(course.id);
   });
 
-  if (bundle && bundled.size > 0 && [...bundled].every((id) => owned.has(id))) {
-    return NextResponse.json({ error: "Vous avez déjà accès à toutes les formations de ce pack." }, { status: 400 });
-  }
   if (!courses.length) {
     return NextResponse.json({ error: "Vous avez déjà accès à ces formations." }, { status: 400 });
   }
 
   const total = courses.reduce((sum, course) => sum + course.price, 0);
 
+  let orderId: number | null = null;
   try {
     const order = await payload.create({
       collection: "orders",
       data: { user: user.id, items: courses.map((course) => course.id), total, status: "pending" },
       overrideAccess: true,
     });
+    orderId = order.id;
 
     const base = baseUrl();
     const session = await getStripe().checkout.sessions.create({
@@ -90,6 +103,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: session.url });
   } catch (error) {
     payload.logger.error({ err: error }, "checkout");
+    // Without a Stripe session nobody can ever pay this order: do not leave it "pending" forever.
+    // (If only the last update failed the session exists, but the buyer never received its link.)
+    if (orderId !== null) {
+      await payload.delete({ collection: "orders", id: orderId, overrideAccess: true }).catch(() => undefined);
+    }
     return NextResponse.json(
       { error: "Le paiement n'a pas pu démarrer. Réessayez dans un instant." },
       { status: 500 },

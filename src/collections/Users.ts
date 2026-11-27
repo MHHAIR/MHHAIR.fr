@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import type { AuthStrategy, CollectionConfig, Payload } from "payload";
-import { isOwner, isOwnerField, ownerOrSelf } from "../access";
+import { APIError, type AuthStrategy, type CollectionConfig, type Payload } from "payload";
+import { isOwner, isOwnerField, nobodyField, ownerOrSelf } from "../access";
 import { auth0Configured, baseUrl, getAuth0 } from "../lib/auth0";
 
 type Auth0Profile = {
@@ -11,11 +11,20 @@ type Auth0Profile = {
   nickname?: string;
 };
 
+/**
+ * OWNER_EMAILS is typed by hand in a hosting dashboard: accept commas, semicolons, spaces,
+ * line breaks, stray quotes and any letter case. An entry without "@" is ignored, so an
+ * empty or broken value can never match an account.
+ */
+export function parseOwnerEmails(raw: string | undefined) {
+  return (raw || "")
+    .split(/[,;\s]+/)
+    .map((email) => email.replace(/^["'<]+|["'>]+$/g, "").toLowerCase())
+    .filter((email) => email.includes("@"));
+}
+
 function ownerEmails() {
-  return (process.env.OWNER_EMAILS || "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
+  return parseOwnerEmails(process.env.OWNER_EMAILS);
 }
 
 /**
@@ -24,7 +33,7 @@ function ownerEmails() {
  * but only when Auth0 confirms the address is verified.
  */
 async function findOrCreateUser(payload: Payload, profile: Auth0Profile) {
-  const email = profile.email?.toLowerCase();
+  const email = profile.email?.trim().toLowerCase();
   const shouldBeOwner = Boolean(email && profile.email_verified && ownerEmails().includes(email));
 
   const bySub = await payload.find({
@@ -111,8 +120,10 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role", "createdAt"],
+    listSearchableFields: ["email", "name"],
     group: "Académie",
-    description: "Les comptes sont créés à la première connexion. Le mot de passe est géré par Auth0.",
+    description:
+      "Les comptes des élèves. Un compte se crée tout seul à la première connexion ; le mot de passe se gère sur la page de connexion, pas ici. Pour ouvrir une formation à une élève, allez dans « Accès élèves ».",
   },
   auth: {
     disableLocalStrategy: true,
@@ -123,7 +134,27 @@ export const Users: CollectionConfig = {
     read: ownerOrSelf,
     create: isOwner,
     update: ownerOrSelf,
-    delete: isOwner,
+    // The owner cannot delete the account she is signed in with: it would be recreated at her
+    // next click and, if her email is not in OWNER_EMAILS, she would come back as a student.
+    delete: ({ req }) => (req.user?.role === "owner" ? { id: { not_equals: req.user.id } } : false),
+  },
+  hooks: {
+    beforeDelete: [
+      async ({ id, req }) => {
+        // Orders and accesses require an account: without this check the database refuses the
+        // deletion with a technical error the owner cannot understand.
+        const [orders, enrollments] = await Promise.all([
+          req.payload.count({ collection: "orders", where: { user: { equals: id } }, req }),
+          req.payload.count({ collection: "enrollments", where: { user: { equals: id } }, req }),
+        ]);
+        if (orders.totalDocs || enrollments.totalDocs) {
+          throw new APIError(
+            "Ce compte a encore des commandes ou des accès à des formations. Supprimez d'abord ses accès dans « Accès élèves » ; un compte qui a des commandes payées doit être conservé pour votre comptabilité.",
+            400,
+          );
+        }
+      },
+    ],
   },
   fields: [
     {
@@ -132,9 +163,25 @@ export const Users: CollectionConfig = {
       label: "Email",
       required: true,
       unique: true,
-      access: { update: isOwnerField },
+      admin: {
+        description:
+          "L'adresse avec laquelle la personne se connecte. Elle ne se modifie plus une fois le compte créé.",
+      },
+      // The login is matched on this address. Editing it here would not change the Auth0 login
+      // and could hand the account (and its courses) to whoever owns the new address.
+      access: { update: nobodyField },
+      hooks: {
+        // Logins are matched in lower case; an address typed by hand with a capital letter
+        // would never be found and the student would get a second, empty account.
+        beforeValidate: [({ value }) => (typeof value === "string" ? value.trim().toLowerCase() : value)],
+      },
     },
-    { name: "name", type: "text", label: "Nom complet" },
+    {
+      name: "name",
+      type: "text",
+      label: "Nom complet",
+      admin: { description: "L'élève peut le modifier depuis sa page « Mon compte »." },
+    },
     {
       name: "role",
       type: "select",
@@ -142,19 +189,33 @@ export const Users: CollectionConfig = {
       required: true,
       defaultValue: "eleve",
       options: [
-        { label: "Owner (gère le site)", value: "owner" },
+        { label: "Gérante (accès à cette administration)", value: "owner" },
         { label: "Élève", value: "eleve" },
       ],
-      access: { create: isOwnerField, update: isOwnerField },
+      admin: {
+        description:
+          "Attention : « Gérante » donne tous les droits sur le site (formations, ventes, messages). Laissez « Élève » pour toutes les autres personnes. Vous ne pouvez pas changer votre propre rôle.",
+      },
+      access: {
+        create: isOwnerField,
+        // Never on her own account: one wrong click would lock the owner out of the admin.
+        update: ({ req, id }) => req.user?.role === "owner" && String(id) !== String(req.user.id),
+      },
     },
     {
       name: "auth0Sub",
       type: "text",
-      label: "Identifiant Auth0",
+      label: "Identifiant de connexion",
       unique: true,
       index: true,
-      admin: { readOnly: true, position: "sidebar" },
-      access: { update: () => false },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description: "Rempli automatiquement à la première connexion. Vide tant que la personne ne s'est jamais connectée.",
+      },
+      // Written only by the login code. If it could be set by hand, pasting someone's
+      // identifier here would let that person sign in as this account.
+      access: { create: nobodyField, update: nobodyField },
     },
   ],
 };

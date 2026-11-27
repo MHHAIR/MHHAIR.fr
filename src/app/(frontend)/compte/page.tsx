@@ -26,7 +26,7 @@ export default async function AccountPage() {
   return (
     <section className="shell max-w-4xl py-14 md:py-20">
       <p className="eyebrow">Mon compte</p>
-      <h1 className="mt-3 text-5xl md:text-6xl">Mes informations</h1>
+      <h1 className="mt-3 text-4xl sm:text-5xl md:text-6xl">Mes informations</h1>
 
       <div className="card mt-10 p-6 md:p-10">
         <AccountForm name={user.name ?? ""} email={user.email} />
@@ -41,32 +41,39 @@ export default async function AccountPage() {
           </Link>
         </div>
       ) : (
-        <div className="card mt-6 overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-muted">
-                <th scope="col" className="px-5 py-3.5 font-medium">Date</th>
-                <th scope="col" className="px-5 py-3.5 font-medium">Formations</th>
-                <th scope="col" className="px-5 py-3.5 font-medium">Statut</th>
-                <th scope="col" className="px-5 py-3.5 text-right font-medium">Montant</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.docs.map((order) => (
-                <tr key={order.id} className="border-b border-line last:border-b-0">
-                  <td className="whitespace-nowrap px-5 py-4">
-                    {new Date(order.paidAt ?? order.createdAt).toLocaleDateString("fr-FR", { dateStyle: "long" })}
-                  </td>
-                  <td className="px-5 py-4">
-                    {order.items.map((item) => (typeof item === "object" ? item.title : "Formation")).join(", ")}
-                  </td>
-                  <td className="px-5 py-4">{STATUS[order.status] ?? order.status}</td>
-                  <td className="px-5 py-4 text-right font-medium">{formatPrice(order.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        // A list rather than a table: four columns do not fit a phone without sideways scrolling.
+        <ul className="card mt-6">
+          {orders.docs.map((order) => (
+            <li
+              key={order.id}
+              className="flex items-start justify-between gap-4 border-b border-line p-5 last:border-b-0"
+            >
+              <div className="min-w-0">
+                <p className="font-medium [overflow-wrap:anywhere]">
+                  {order.items.map((item) => (typeof item === "object" ? item.title : "Formation")).join(", ")}
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  {new Date(order.paidAt ?? order.createdAt).toLocaleDateString("fr-FR", {
+                    dateStyle: "long",
+                    // Fixed zone: the server runs in UTC and would show the previous day for a late-evening purchase.
+                    timeZone: "Europe/Paris",
+                  })}
+                  {" · "}
+                  {STATUS[order.status] ?? order.status}
+                </p>
+              </div>
+              <p className="shrink-0 whitespace-nowrap font-medium">
+                <span className="sr-only">Montant : </span>
+                {formatPrice(order.total)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {orders.docs.some((order) => order.status === "paid") && (
+        <Link href="/espace-eleve" className="btn btn-dark mt-6">
+          Ouvrir mes formations
+        </Link>
       )}
 
       <div className="mt-14 border-t border-line pt-8">

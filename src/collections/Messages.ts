@@ -1,5 +1,8 @@
 import type { CollectionConfig } from "payload";
-import { isOwner } from "../access";
+import { isOwner, nobody, nobodyField } from "../access";
+
+// What the visitor wrote is a record: the owner reads it, she does not rewrite it.
+const writtenByVisitor = { access: { update: nobodyField } } as const;
 
 export const Messages: CollectionConfig = {
   slug: "messages",
@@ -7,11 +10,14 @@ export const Messages: CollectionConfig = {
   admin: {
     useAsTitle: "subject",
     defaultColumns: ["createdAt", "name", "subject", "status"],
+    listSearchableFields: ["name", "email", "subject"],
     group: "Ventes",
-    description: "Messages envoyés depuis la page Contact.",
+    description:
+      "Messages envoyés depuis la page Contact. Pour répondre, écrivez à l'adresse email du message depuis votre boîte mail, puis passez le statut sur « Répondu ».",
   },
   // The contact form writes through a server action; the public API stays closed to avoid spam.
-  access: { read: isOwner, create: isOwner, update: isOwner, delete: isOwner },
+  // Nobody creates a message from the admin: it would look like a real request from a visitor.
+  access: { read: isOwner, create: nobody, update: isOwner, delete: isOwner },
   fields: [
     {
       name: "status",
@@ -24,12 +30,23 @@ export const Messages: CollectionConfig = {
         { label: "Répondu", value: "repondu" },
         { label: "Archivé", value: "archive" },
       ],
-      admin: { position: "sidebar" },
+      admin: {
+        position: "sidebar",
+        description:
+          "« Nouveau » : à traiter, compté sur le tableau de bord. « Répondu » : vous avez répondu. « Archivé » : rien à faire (publicité, doublon…).",
+      },
     },
-    { name: "name", type: "text", label: "Nom", required: true },
-    { name: "email", type: "email", label: "Email", required: true },
-    { name: "phone", type: "text", label: "Téléphone" },
-    { name: "subject", type: "text", label: "Sujet", required: true },
-    { name: "message", type: "textarea", label: "Message", required: true },
+    { name: "name", type: "text", label: "Nom", required: true, ...writtenByVisitor },
+    {
+      name: "email",
+      type: "email",
+      label: "Email",
+      required: true,
+      admin: { description: "L'adresse à laquelle répondre." },
+      ...writtenByVisitor,
+    },
+    { name: "phone", type: "text", label: "Téléphone", ...writtenByVisitor },
+    { name: "subject", type: "text", label: "Sujet", required: true, ...writtenByVisitor },
+    { name: "message", type: "textarea", label: "Message", required: true, ...writtenByVisitor },
   ],
 };

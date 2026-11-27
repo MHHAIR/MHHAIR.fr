@@ -1,11 +1,15 @@
 import "server-only";
 import config from "@payload-config";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getPayload } from "payload";
 import { cache } from "react";
 import type { Course, Enrollment, Media } from "@/payload-types";
+import { parseUnivers, UNIVERS_COOKIE } from "./univers";
 
 export const payloadClient = cache(() => getPayload({ config }));
+
+/** The look the visitor chose in the header (Femme by default). */
+export const getUnivers = cache(async () => parseUnivers((await cookies()).get(UNIVERS_COOKIE)?.value));
 
 /** The signed-in account with its role, or null. One lookup per request. */
 export const getCurrentUser = cache(async () => {

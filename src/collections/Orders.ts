@@ -1,16 +1,26 @@
 import type { CollectionConfig } from "payload";
-import { isOwner, ownerOrOwnDocs } from "../access";
+import { nobody, ownerOrOwnDocs } from "../access";
 
 export const Orders: CollectionConfig = {
   slug: "orders",
   labels: { singular: "Commande", plural: "Commandes" },
   admin: {
-    useAsTitle: "stripeSessionId",
-    defaultColumns: ["createdAt", "user", "total", "status"],
+    // No useAsTitle: the order number reads better than a Stripe session identifier.
+    defaultColumns: ["createdAt", "user", "items", "total", "status"],
+    listSearchableFields: ["stripeSessionId", "stripePaymentIntentId"],
     group: "Ventes",
-    description: "Créées automatiquement au paiement. Le remboursement se fait dans Stripe.",
+    description:
+      "Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.",
   },
-  access: { read: ownerOrOwnDocs, create: isOwner, update: isOwner, delete: isOwner },
+  access: {
+    read: ownerOrOwnDocs,
+    // An order is the trace of a real payment. Checkout and the Stripe webhook write it with
+    // overrideAccess; nobody edits one by hand, so "paid" always means Stripe was paid.
+    create: nobody,
+    update: nobody,
+    // Abandoned checkouts can be cleaned up; paid orders stay for the accounts.
+    delete: ({ req }) => (req.user?.role === "owner" ? { status: { not_equals: "paid" } } : false),
+  },
   fields: [
     { name: "user", type: "relationship", relationTo: "users", label: "Élève", required: true, index: true },
     { name: "items", type: "relationship", relationTo: "courses", hasMany: true, label: "Formations", required: true },
@@ -35,13 +45,21 @@ export const Orders: CollectionConfig = {
       label: "Session Stripe",
       unique: true,
       index: true,
-      admin: { readOnly: true, position: "sidebar" },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description: "Référence technique, utile pour retrouver le paiement dans Stripe.",
+      },
     },
     {
       name: "stripePaymentIntentId",
       type: "text",
       label: "Paiement Stripe",
-      admin: { readOnly: true, position: "sidebar" },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description: "Collez cette référence dans la recherche de Stripe pour ouvrir le paiement.",
+      },
     },
   ],
 };

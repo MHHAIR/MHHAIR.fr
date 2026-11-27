@@ -12,7 +12,9 @@ export function AccountForm({ name, email }: { name: string; email: string }) {
     <form action={action} className="space-y-5">
       <div>
         <label htmlFor="account-name" className="field-label">Nom complet</label>
-        <input id="account-name" name="name" type="text" autoComplete="name" required defaultValue={name} className="field"
+        {/* Same limits as the server action, so the browser explains the problem before any round trip. */}
+        <input id="account-name" name="name" type="text" autoComplete="name" required minLength={2} maxLength={80}
+          defaultValue={name} className="field"
           aria-invalid={state.status === "error"} aria-describedby={state.message ? "account-feedback" : undefined} />
       </div>
       <div>

@@ -13,20 +13,14 @@ import { Messages } from "./collections/Messages";
 import { Orders } from "./collections/Orders";
 import { Users } from "./collections/Users";
 import { Home } from "./globals/Home";
+import { cellar, cellarClientConfig, cellarReady, MEDIA_FILE_PATH } from "./lib/cellar";
 import { SiteConfig, Theme } from "./globals/SiteConfig";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Clever Cloud injects POSTGRESQL_ADDON_URI and CELLAR_ADDON_*; DATABASE_URL wins when set.
 const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRESQL_ADDON_URI || "";
-const cellar = {
-  host: process.env.CELLAR_ADDON_HOST,
-  key: process.env.CELLAR_ADDON_KEY_ID,
-  secret: process.env.CELLAR_ADDON_KEY_SECRET,
-  bucket: process.env.CELLAR_BUCKET,
-};
 const onVercel = Boolean(process.env.VERCEL);
-const cellarReady =Boolean(cellar.host && cellar.key && cellar.secret && cellar.bucket);
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || "",
@@ -35,6 +29,8 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: " · MHHair" },
+    // French day/month order in every list and date field.
+    dateFormat: "dd/MM/yyyy HH:mm",
     components: {
       beforeDashboard: ["@/components/admin/DashboardStats#DashboardStats"],
     },
@@ -67,14 +63,15 @@ export default buildConfig({
     // Images go to Cellar (S3-compatible) when it is configured, to the local media/ folder otherwise.
     s3Storage({
       enabled: cellarReady,
-      collections: { media: true },
-      bucket: cellar.bucket || "",
-      config: {
-        endpoint: `https://${cellar.host}`,
-        region: "us-east-1",
-        forcePathStyle: true,
-        credentials: { accessKeyId: cellar.key || "", secretAccessKey: cellar.secret || "" },
+      collections: {
+        media: {
+          // Image URLs point at our own route, which reads Cellar without touching the database.
+          generateFileURL: ({ filename, prefix }) =>
+            [MEDIA_FILE_PATH, prefix, encodeURIComponent(filename)].filter(Boolean).join("/"),
+        },
       },
+      bucket: cellar.bucket || "",
+      config: cellarClientConfig,
     }),
   ],
   sharp,

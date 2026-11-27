@@ -1,0 +1,187 @@
+/* Owner dashboard. Colours come from Payload's theme variables so light and dark mode both work. */
+
+.mh-dash {
+  margin-bottom: 40px;
+  color: var(--theme-text);
+}
+
+.mh-dash__title {
+  margin: 0 0 4px;
+}
+
+.mh-dash__lead {
+  margin: 0 0 20px;
+  color: var(--theme-elevation-650);
+  font-size: 15px;
+}
+
+.mh-dash__h3 {
+  margin: 28px 0 12px;
+  font-size: 18px;
+}
+
+/* Quick actions: full-width buttons on a phone, a wrapping row on larger screens. */
+.mh-dash__actions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 560px) {
+  .mh-dash__actions {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+}
+
+.mh-dash__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 8px;
+  background: var(--theme-elevation-0);
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.mh-dash__action--primary {
+  border-color: var(--theme-elevation-900);
+  background: var(--theme-elevation-900);
+  color: var(--theme-elevation-0);
+}
+
+.mh-dash__badge {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--theme-error-500);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.mh-dash__stats {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.mh-dash__stat {
+  display: block;
+  padding: 18px 20px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+  background: var(--theme-elevation-50);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mh-dash__stat--alert {
+  border-color: var(--theme-error-500);
+}
+
+.mh-dash__stat-label,
+.mh-dash__stat-hint {
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+}
+
+.mh-dash__stat-value {
+  margin: 6px 0 2px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.mh-dash__panels {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.mh-dash__panel {
+  min-width: 0;
+  padding: 4px 20px 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 8px;
+}
+
+.mh-dash__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mh-dash__row {
+  display: block;
+  padding: 12px 0;
+  border-top: 1px solid var(--theme-elevation-100);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mh-dash__row-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mh-dash__row-sub {
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mh-dash__empty,
+.mh-dash__note {
+  margin: 12px 0 0;
+  color: var(--theme-elevation-650);
+  font-size: 14px;
+}
+
+.mh-dash__more {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.mh-dash__action:hover,
+.mh-dash__stat:hover {
+  border-color: var(--theme-elevation-500);
+}
+
+.mh-dash__row:hover .mh-dash__row-main {
+  text-decoration: underline;
+}
+
+.mh-dash__action:focus-visible,
+.mh-dash__stat:focus-visible,
+.mh-dash__row:focus-visible,
+.mh-dash__more:focus-visible {
+  outline: 2px solid var(--theme-success-500);
+  outline-offset: 2px;
+}
+
+/* Read by screen readers only. */
+.mh-dash__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

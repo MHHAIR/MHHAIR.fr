@@ -2,6 +2,8 @@
  * Theme tokens. Components never hold a colour: everything goes through the CSS
  * variables generated here, so changing the theme is a data change, not a code change.
  */
+import type { Univers } from "./univers";
+
 export type ThemeTokens = {
   canvas: string;
   surface: string;
@@ -75,15 +77,25 @@ function luminance(hexColor: string) {
 
 export type ThemeSettings = {
   preset?: ThemePreset | null;
+  presetHomme?: ThemePreset | null;
   accent?: string | null;
   radius?: ThemeRadius | null;
 };
 
-export function themeVariables(settings: ThemeSettings | null | undefined): Record<string, string> {
-  const preset = PRESETS[settings?.preset ?? "signature"] ?? PRESETS.signature;
-  const tokens = { ...preset.tokens };
+/** Each look has its own preset: `preset` for Femme, `presetHomme` for Homme. */
+export function activePreset(settings: ThemeSettings | null | undefined, univers: Univers): ThemePreset {
+  const chosen = univers === "homme" ? (settings?.presetHomme ?? "nuit") : (settings?.preset ?? "signature");
+  return chosen in PRESETS ? chosen : "signature";
+}
 
-  if (settings?.accent && /^#[0-9a-fA-F]{6}$/.test(settings.accent)) {
+export function themeVariables(
+  settings: ThemeSettings | null | undefined,
+  univers: Univers = "femme",
+): Record<string, string> {
+  const tokens = { ...PRESETS[activePreset(settings, univers)].tokens };
+
+  // The custom accent was picked against the Femme preset, so it only applies there.
+  if (univers === "femme" && settings?.accent && /^#[0-9a-fA-F]{6}$/.test(settings.accent)) {
     tokens.accent = settings.accent;
     tokens.accentInk = luminance(settings.accent) > 0.4 ? "#15100d" : "#ffffff";
   }

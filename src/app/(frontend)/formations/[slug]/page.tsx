@@ -72,7 +72,7 @@ export default async function CoursePage({ params }: Props) {
           </div>
 
           <aside className="lg:pt-10">
-            <div className="card p-6 md:p-8 lg:sticky lg:top-24">
+            <div className="card p-6 md:p-8">
               <p className="flex items-baseline gap-3">
                 <span className="font-display text-5xl">{formatPrice(course.price)}</span>
                 {course.oldPrice && course.oldPrice > course.price ? (

@@ -1,0 +1,9 @@
+# Local environment files hold localhost URLs and secrets: Vercel uses its own project variables.
+.env
+.env.*
+!.env.example
+
+# Not needed to build the site.
+_legacy
+livrables
+*.jpeg

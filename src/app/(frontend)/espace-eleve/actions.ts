@@ -1,15 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { completedOf, getCurrentUser, payloadClient } from "@/lib/data";
 
-/** Ticks or unticks a lesson for the signed-in student. The enrollment is looked up from the session, not the form. */
-export async function toggleLesson(formData: FormData) {
+/**
+ * Marks a lesson as done (or not done) for the signed-in student.
+ * The enrollment is looked up from the session, never from the form, and the form states the
+ * wanted result ("done" = 1 or 0) instead of asking to flip it: a double tap or a retry on a
+ * slow connection then saves the same thing twice instead of undoing itself.
+ */
+export async function setLessonDone(formData: FormData) {
   const courseId = Number(formData.get("courseId"));
   const lessonId = String(formData.get("lessonId") ?? "");
-  const slug = String(formData.get("slug") ?? "");
+  const done = formData.get("done") === "1";
   const user = await getCurrentUser();
-  if (!user || !Number.isInteger(courseId) || !lessonId) return;
+  if (!user || !Number.isInteger(courseId) || courseId <= 0 || !lessonId) return;
 
   const payload = await payloadClient();
   const found = await payload.find({
@@ -22,17 +28,38 @@ export async function toggleLesson(formData: FormData) {
   const enrollment = found.docs[0];
   if (!enrollment) return;
 
-  const completed = new Set(completedOf(enrollment));
-  if (completed.has(lessonId)) completed.delete(lessonId);
-  else completed.add(lessonId);
-
-  await payload.update({
-    collection: "enrollments",
-    id: enrollment.id,
-    data: { completedLessons: [...completed] },
+  const course = await payload.findByID({
+    collection: "courses",
+    id: courseId,
+    depth: 0,
     overrideAccess: true,
+    disableErrors: true,
   });
+  if (!course) return;
 
-  revalidatePath(`/espace-eleve/${slug}`);
-  revalidatePath("/espace-eleve");
+  // Only ids of real lessons of this course are stored; anything else typed into the form is ignored.
+  const lessonIds = (course.modules ?? [])
+    .flatMap((module) => module.lessons ?? [])
+    .map((lesson) => lesson.id)
+    .filter((id): id is string => typeof id === "string");
+  const index = lessonIds.indexOf(lessonId);
+  if (index === -1) return;
+
+  const completed = new Set(completedOf(enrollment));
+  if (done !== completed.has(lessonId)) {
+    if (done) completed.add(lessonId);
+    else completed.delete(lessonId);
+    await payload.update({
+      collection: "enrollments",
+      id: enrollment.id,
+      data: { completedLessons: [...completed] },
+      overrideAccess: true,
+    });
+    revalidatePath(`/espace-eleve/${course.slug}`);
+    revalidatePath("/espace-eleve");
+  }
+
+  // Finishing a lesson moves on to the following one; otherwise the student stays where she is.
+  const target = done ? (lessonIds[index + 1] ?? lessonId) : lessonId;
+  redirect(`/espace-eleve/${course.slug}?lecon=${encodeURIComponent(target)}`);
 }

@@ -3,7 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { setUnivers } from "@/app/(frontend)/univers-action";
+import { UNIVERS_OPTIONS, type Univers } from "@/lib/univers";
 import { CartLink } from "./cart";
 
 type HeaderUser = { name: string; email: string; role: "owner" | "eleve" };
@@ -23,13 +26,70 @@ function accountLinks(user: HeaderUser) {
   ];
 }
 
+const UNIVERS_ICONS: Record<Univers, React.ReactNode> = {
+  // Sun: the light theme.
+  femme: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  // Moon: the dark theme.
+  homme: <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />,
+};
+
+/**
+ * Sun / moon switch between the light and the dark theme. It changes colours only, never photos.
+ * A plain form, so it also works before the page's scripts have loaded.
+ */
+function UniversSwitch({ univers }: { univers: Univers }) {
+  return (
+    <form
+      action={setUnivers}
+      aria-label="Thème du site"
+      className="relative flex rounded-full border border-line bg-surface p-1"
+    >
+      {/* The thumb slides under the chosen icon. */}
+      <span
+        aria-hidden="true"
+        className={`absolute left-1 top-1 h-9 w-9 rounded-full bg-ink shadow-sm transition-transform duration-300 ease-out ${
+          univers === "homme" ? "translate-x-9" : ""
+        }`}
+      />
+      {UNIVERS_OPTIONS.map((option) => {
+        const active = option.value === univers;
+        return (
+          <button
+            key={option.value}
+            type="submit"
+            name="univers"
+            value={option.value}
+            aria-pressed={active}
+            aria-label={option.label}
+            title={option.label}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${
+              active ? "text-canvas" : "text-muted hover:text-ink"
+            }`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {UNIVERS_ICONS[option.value]}
+            </svg>
+          </button>
+        );
+      })}
+    </form>
+  );
+}
+
 export function SiteHeader({
   siteName,
   darkTheme,
+  univers,
   user,
 }: {
   siteName: string;
   darkTheme: boolean;
+  univers: Univers;
   user: HeaderUser | null;
 }) {
   const pathname = usePathname();
@@ -70,14 +130,15 @@ export function SiteHeader({
       <div className="shell flex h-[4.5rem] items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-3" aria-label={`${siteName}, accueil`}>
           <Image
-            src={darkTheme ? "/images/MH-4.png" : "/images/MH-3.png"}
+            src={darkTheme ? "/images/logo-blanc.png" : "/images/logo-noir.png"}
             alt=""
             width={44}
             height={44}
             priority
             className="h-11 w-11"
           />
-          <span className="font-display text-xl font-semibold tracking-tight">{siteName}</span>
+          {/* On the narrowest phones the logo alone leaves room for the sun / moon switch. */}
+          <span className="font-display text-xl font-semibold tracking-tight max-[380px]:hidden">{siteName}</span>
         </Link>
 
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Navigation principale">
@@ -89,6 +150,7 @@ export function SiteHeader({
         </nav>
 
         <div className="flex items-center gap-2">
+          <UniversSwitch univers={univers} />
           <CartLink />
 
           {user ? (

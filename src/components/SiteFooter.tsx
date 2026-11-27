@@ -13,10 +13,10 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
 
   return (
     <footer className="on-inverse bg-inverse text-inverse-ink">
-      <div className="shell grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="shell grid gap-10 py-14 sm:grid-cols-2 md:py-20 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="flex items-center gap-3">
-            <Image src="/images/MH-4.png" alt="" width={48} height={48} className="h-12 w-12" />
+            <Image src="/images/logo-blanc.png" alt="" width={48} height={48} className="h-12 w-12" />
             <span className="font-display text-2xl font-semibold">{name}</span>
           </Link>
           {site.brand?.slogan && <p className="mt-4 max-w-xs text-sm opacity-75">{site.brand.slogan}</p>}
@@ -58,14 +58,22 @@ export function SiteFooter({ site }: { site: SiteConfig }) {
       </div>
 
       <div className="border-t border-line-inverse">
-        <div className="shell flex flex-col gap-2 py-5 text-xs opacity-70 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} {name}. Tous droits réservés.</span>
-          <span>
-            Propulsé par{" "}
-            <a href="https://magar-developpement.fr" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-              Magar Développement
-            </a>
-          </span>
+        <div className="shell flex flex-col gap-3 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <span className="opacity-70">© {new Date().getFullYear()} {name}. Tous droits réservés.</span>
+          <a
+            href="https://magar-developpement.fr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2.5 opacity-90 hover:opacity-100"
+          >
+            <span className="opacity-80">Site réalisé par</span>
+            {/* The logo is blue and violet: a white tile keeps it visible on the dark footer. */}
+            <span className="flex h-8 w-11 items-center justify-center rounded-md bg-white p-1">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small local SVG needs no optimisation */}
+              <img src="/images/magar-dev.svg" alt="" className="h-full w-full object-contain" />
+            </span>
+            <span className="font-semibold">Magar Dev</span>
+          </a>
         </div>
       </div>
     </footer>

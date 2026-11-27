@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { formatPrice } from "@/lib/data";
 import type { Course, Home } from "@/payload-types";
+import { AutoplayVideo } from "./AutoplayVideo";
 import { AddToCartButton } from "./cart";
 import { CourseCard } from "./CourseCard";
 import { Photo } from "./Photo";
@@ -24,20 +25,41 @@ function SectionHeading({ title, subtitle, eyebrow }: { title: string; subtitle?
 }
 
 function Hero({ block }: { block: BlockOf<"hero"> }) {
+  const { image, imageSecondary } = block;
   return (
-    <section className="overflow-hidden">
-      <div className="shell grid items-center gap-12 pb-16 pt-10 md:pb-24 md:pt-16 lg:grid-cols-[1.05fr_0.95fr]">
-        <div>
+    // Text on the left; the photo fills the whole right half, edge to edge and as tall as the
+    // screen under the header. On phones the photo comes first, then the text.
+    <section className="grid overflow-hidden lg:h-[calc(100dvh-4.5rem)] lg:min-h-[36rem] lg:grid-cols-2">
+      <div className="relative aspect-[4/5] max-h-[70dvh] w-full bg-accent-soft lg:order-last lg:aspect-auto lg:max-h-none">
+        <Photo
+          media={image}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          priority
+          className="unveil object-[center_30%]"
+        />
+        {imageSecondary && (
+          <div
+            className="rise absolute bottom-6 right-6 hidden aspect-[3/4] w-[26%] overflow-hidden rounded-[var(--radius)] border-4 border-canvas bg-inverse sm:block"
+            style={rise(450)}
+          >
+            <Photo media={imageSecondary} sizes="220px" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center px-5 py-12 md:px-8 md:py-16 lg:justify-end lg:px-14 xl:px-20">
+        {/* The text block and its type scale with the screen so the half never looks empty. */}
+        <div className="w-full max-w-xl xl:max-w-2xl 2xl:max-w-3xl">
           {block.eyebrow && (
             <p className="eyebrow rise" style={rise(0)}>
               {block.eyebrow}
             </p>
           )}
-          <h1 className="rise mt-4 text-[2.75rem] md:text-6xl lg:text-7xl" style={rise(80)}>
+          <h1 className="rise mt-4 text-[2.75rem] md:text-6xl lg:text-[clamp(3rem,4.6vw,5.75rem)]" style={rise(80)}>
             {block.title}
           </h1>
           {block.lead && (
-            <p className="rise mt-6 max-w-xl text-lg text-muted md:text-xl" style={rise(160)}>
+            <p className="rise mt-6 max-w-2xl text-lg text-muted md:text-xl 2xl:text-2xl" style={rise(160)}>
               {block.lead}
             </p>
           )}
@@ -54,31 +76,17 @@ function Hero({ block }: { block: BlockOf<"hero"> }) {
             )}
           </div>
           {block.stats && block.stats.length > 0 && (
-            <dl className="rise mt-12 grid max-w-lg grid-cols-3 border-t border-line" style={rise(320)}>
+            <dl className="rise mt-12 grid max-w-lg grid-cols-3 border-t border-line xl:max-w-xl 2xl:max-w-2xl" style={rise(320)}>
               {block.stats.map((stat, index) => (
                 <div key={stat.id ?? index} className={`pt-5 ${index > 0 ? "border-l border-line pl-5" : ""}`}>
                   <dt className="sr-only">{stat.label}</dt>
                   <dd>
-                    <span className="block font-display text-3xl md:text-4xl">{stat.value}</span>
+                    <span className="block font-display text-3xl md:text-4xl 2xl:text-5xl">{stat.value}</span>
                     <span className="mt-1 block text-sm text-muted">{stat.label}</span>
                   </dd>
                 </div>
               ))}
             </dl>
-          )}
-        </div>
-
-        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius)] bg-accent-soft">
-            <Photo media={block.image} sizes="(min-width: 1024px) 560px, 90vw" priority className="unveil" />
-          </div>
-          {block.imageSecondary && (
-            <div
-              className="rise absolute -bottom-8 -left-4 hidden aspect-[3/4] w-[38%] overflow-hidden rounded-[var(--radius)] border-4 border-canvas bg-inverse sm:block md:-left-10"
-              style={rise(450)}
-            >
-              <Photo media={block.imageSecondary} sizes="220px" />
-            </div>
           )}
         </div>
       </div>
@@ -92,7 +100,7 @@ function Formations({ block, context }: { block: BlockOf<"formations">; context:
   return (
     <section id="formations" className="shell py-16 md:py-24">
       <SectionHeading title={block.title} subtitle={block.subtitle} eyebrow="Les formations" />
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+      <div className={`mt-12 grid gap-6 md:grid-cols-2 ${courses.length >= 3 ? "xl:grid-cols-3" : ""}`}>
         {courses.map((course, index) => (
           <Reveal key={course.id} delay={index * 100}>
             <CourseCard course={course} owned={context.owned.has(course.id)} />
@@ -110,18 +118,22 @@ function Pack({ block, context }: { block: BlockOf<"pack">; context: Context }) 
   const owned = includedIds.length > 0 && includedIds.every((id) => context.owned.has(id));
   const saving = course.oldPrice && course.oldPrice > course.price ? course.oldPrice - course.price : 0;
 
+  const photo = block.image || course.image;
+
   return (
-    <section id="pack" className="on-inverse bg-inverse text-inverse-ink">
-      <div className="shell grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
-        <Reveal className="relative order-last aspect-[4/3] overflow-hidden rounded-[var(--radius)] lg:order-first">
-          <Photo media={block.image ?? course.image} sizes="(min-width: 1024px) 560px, 100vw" />
-        </Reveal>
-        <Reveal delay={100}>
+    <section id="pack" className="on-inverse grid bg-inverse text-inverse-ink lg:min-h-dvh lg:grid-cols-2">
+      {/* One photo filling the full height of the section, edge to edge. */}
+      <div className="relative order-last aspect-[4/5] max-h-[70dvh] w-full lg:order-first lg:aspect-auto lg:max-h-none">
+        <Photo media={photo} sizes="(min-width: 1024px) 50vw, 100vw" className="object-[center_30%]" />
+      </div>
+      {/* Same treatment as the men's section: the text fills its half. */}
+      <div className="flex items-center px-5 py-16 md:px-8 md:py-24 lg:px-14 xl:px-20 2xl:px-28">
+        <Reveal delay={100} className="w-full">
           {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
-          <h2 className="mt-3 text-4xl md:text-5xl">{course.title}</h2>
-          <p className="mt-4 text-lg opacity-80">{course.short}</p>
+          <h2 className="mt-3 text-4xl md:text-5xl lg:text-[clamp(3rem,3.6vw,5rem)]">{course.title}</h2>
+          <p className="mt-5 text-lg opacity-80 2xl:text-2xl">{course.short}</p>
           {block.points && block.points.length > 0 && (
-            <ul className="mt-8 border-t border-line-inverse">
+            <ul className="mt-8 border-t border-line-inverse text-lg 2xl:mt-10 2xl:text-xl">
               {block.points.map((point, index) => (
                 <li key={point.id ?? index} className="flex gap-3 border-b border-line-inverse py-3.5">
                   <span aria-hidden="true" className="text-accent-soft">
@@ -141,6 +153,54 @@ function Pack({ block, context }: { block: BlockOf<"pack">; context: Context }) 
           </div>
           {saving > 0 && <p className="mt-3 text-sm opacity-70">Soit {formatPrice(saving)} d'économie sur les deux formations.</p>}
         </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/** The men's section: its own photo and, when one is linked, the men's course. Mirrors the pack layout. */
+function Homme({ block, context }: { block: BlockOf<"homme">; context: Context }) {
+  const course = typeof block.course === "object" && block.course?.published ? block.course : null;
+  return (
+    <section id="homme" className="on-inverse grid bg-inverse text-inverse-ink lg:min-h-dvh lg:grid-cols-2">
+      {/* The text fills its half: it widens and its type grows with the screen. */}
+      <div className="flex items-center px-5 py-16 md:px-8 md:py-24 lg:px-14 xl:px-20 2xl:px-28">
+        <Reveal className="w-full">
+          {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
+          <h2 className="mt-3 text-4xl md:text-5xl lg:text-[clamp(3rem,3.6vw,5rem)]">{block.title}</h2>
+          {block.text && <p className="mt-5 text-lg opacity-80 2xl:text-2xl">{block.text}</p>}
+          {block.points && block.points.length > 0 && (
+            <ul className="mt-8 border-t border-line-inverse text-lg 2xl:mt-10 2xl:text-xl">
+              {block.points.map((point, index) => (
+                <li key={point.id ?? index} className="flex gap-3 border-b border-line-inverse py-3.5">
+                  <span aria-hidden="true" className="text-accent-soft">
+                    +
+                  </span>
+                  {point.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {course && (
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <p className="flex items-baseline gap-3">
+                <span className="font-display text-5xl">{formatPrice(course.price)}</span>
+                {course.oldPrice && course.oldPrice > course.price ? (
+                  <span className="text-lg line-through opacity-60">{formatPrice(course.oldPrice)}</span>
+                ) : null}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <AddToCartButton slug={course.slug} owned={context.owned.has(course.id)} />
+                <Link href={`/formations/${course.slug}`} className="btn border border-line-inverse hover:opacity-80">
+                  Voir le programme
+                </Link>
+              </div>
+            </div>
+          )}
+        </Reveal>
+      </div>
+      <div className="relative aspect-[4/5] max-h-[70dvh] w-full lg:aspect-auto lg:max-h-none">
+        <Photo media={block.image ?? course?.image} sizes="(min-width: 1024px) 50vw, 100vw" className="object-[center_30%]" />
       </div>
     </section>
   );
@@ -209,21 +269,16 @@ function Galerie({ block }: { block: BlockOf<"galerie"> }) {
 }
 
 function Video({ block }: { block: BlockOf<"video"> }) {
-  const poster = typeof block.poster === "object" && block.poster?.url ? block.poster.url : undefined;
+  // No poster: the video starts by itself, and a poster with other proportions would distort the frame.
   return (
-    <section className="shell grid items-center gap-10 py-16 md:py-24 lg:grid-cols-[0.8fr_1.2fr]">
+    <section className="shell grid items-center gap-10 py-16 md:py-24 lg:grid-cols-2">
       <SectionHeading title={block.title} subtitle={block.text} eyebrow="En images" />
-      <Reveal delay={100}>
-        <video
-          controls
-          preload="none"
-          playsInline
-          poster={poster}
-          className="aspect-video w-full rounded-[var(--radius)] bg-inverse object-cover"
-        >
-          <source src={block.videoUrl} />
-          Votre navigateur ne peut pas lire cette vidéo.
-        </video>
+      {/* The frame follows the video's own proportions (it may be vertical), as tall as the screen allows. */}
+      <Reveal delay={100} className="flex justify-center">
+        <AutoplayVideo
+          src={block.videoUrl}
+          className="max-h-[85dvh] w-auto max-w-full rounded-[var(--radius)] bg-inverse"
+        />
       </Reveal>
     </section>
   );
@@ -313,6 +368,8 @@ export function HomeBlocks({ layout, context }: { layout: Block[]; context: Cont
             return <Formations key={key} block={block} context={context} />;
           case "pack":
             return <Pack key={key} block={block} context={context} />;
+          case "homme":
+            return <Homme key={key} block={block} context={context} />;
           case "valeurs":
             return <Valeurs key={key} block={block} />;
           case "galerie":

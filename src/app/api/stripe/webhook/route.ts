@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type Stripe from "stripe";
 import { payloadClient } from "@/lib/data";
 import { fulfillCheckout, getStripe, stripeConfigured } from "@/lib/stripe";
 
@@ -22,6 +23,18 @@ export async function POST(request: Request) {
 
   const payload = await payloadClient();
 
+  try {
+    await handle(payload, event);
+  } catch (error) {
+    // A non-2xx answer makes Stripe deliver the event again later; every branch is safe to replay.
+    payload.logger.error({ err: error, eventId: event.id, type: event.type }, "stripe webhook");
+    return NextResponse.json({ error: "Traitement interrompu" }, { status: 500 });
+  }
+
+  return NextResponse.json({ received: true });
+}
+
+async function handle(payload: Awaited<ReturnType<typeof payloadClient>>, event: Stripe.Event) {
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     await fulfillCheckout(payload, event.data.object);
   }
@@ -39,21 +52,20 @@ export async function POST(request: Request) {
       });
       const order = orders.docs[0];
       if (order) {
+        // A full refund closes the access that this order opened. Access goes first: if the second
+        // step fails, the retry still finds the order and finishes, and no one keeps a refunded course.
+        await payload.delete({
+          collection: "enrollments",
+          where: { order: { equals: order.id } },
+          overrideAccess: true,
+        });
         await payload.update({
           collection: "orders",
           id: order.id,
           data: { status: "refunded" },
           overrideAccess: true,
         });
-        // A full refund closes the access that this order opened.
-        await payload.delete({
-          collection: "enrollments",
-          where: { order: { equals: order.id } },
-          overrideAccess: true,
-        });
       }
     }
   }
-
-  return NextResponse.json({ received: true });
 }

@@ -4,8 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { baseUrl } from "@/lib/auth0";
-import { getCurrentUser, getSiteConfig, getTheme } from "@/lib/data";
-import { themeVariables } from "@/lib/theme";
+import { getCurrentUser, getSiteConfig, getTheme, getUnivers } from "@/lib/data";
+import { activePreset, themeVariables } from "@/lib/theme";
 import "./globals.css";
 
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
@@ -27,12 +27,17 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: title, template: `%s · ${name}` },
     description,
     openGraph: { title, description, siteName: name, locale: "fr_FR", type: "website", images: ["/images/About.jpg"] },
-    icons: { icon: "/images/MH-3.png" },
+    icons: { icon: "/images/logo-noir.png" },
   };
 }
 
 export default async function FrontendLayout({ children }: { children: ReactNode }) {
-  const [site, theme, user] = await Promise.all([getSiteConfig(), getTheme(), getCurrentUser()]);
+  const [site, theme, user, univers] = await Promise.all([
+    getSiteConfig(),
+    getTheme(),
+    getCurrentUser(),
+    getUnivers(),
+  ]);
   const name = site.brand?.name || "MHHair";
 
   const jsonLd = {
@@ -40,7 +45,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
     "@type": "EducationalOrganization",
     name,
     url: baseUrl(),
-    logo: `${baseUrl()}/images/MH-3.png`,
+    logo: `${baseUrl()}/images/logo-noir.png`,
     description: site.seo?.description || FALLBACK_DESCRIPTION,
     email: site.contact?.email || undefined,
     telephone: site.contact?.phone || undefined,
@@ -51,7 +56,8 @@ export default async function FrontendLayout({ children }: { children: ReactNode
     <html
       lang="fr"
       className={`${fraunces.variable} ${outfit.variable}`}
-      style={themeVariables(theme) as CSSProperties}
+      data-univers={univers}
+      style={themeVariables(theme, univers) as CSSProperties}
       suppressHydrationWarning
     >
       <head>
@@ -66,7 +72,8 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         </a>
         <SiteHeader
           siteName={name}
-          darkTheme={theme.preset === "nuit"}
+          darkTheme={activePreset(theme, univers) === "nuit"}
+          univers={univers}
           user={user ? { name: user.name || "", email: user.email, role: user.role } : null}
         />
         <main id="contenu" className="flex-1">

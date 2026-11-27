@@ -134,31 +134,57 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Vos formations et vos packs. Une formation n'apparaît sur le site que lorsque « En vente » est coché.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "courses".
  */
 export interface Course {
   id: number;
-  title: string;
   /**
-   * Laissez vide : il est créé à partir du titre.
+   * Coché : la formation est visible sur le site et peut être achetée. Décoché : c'est un brouillon, vous seule la voyez.
+   */
+  published?: boolean | null;
+  /**
+   * Le plus petit nombre s'affiche en premier sur le site.
+   */
+  order?: number | null;
+  /**
+   * La fin de l'adresse de la page (…/formations/…). Laissez vide, elle est créée à partir du titre. Évitez de la changer ensuite : les liens déjà partagés ne marcheraient plus.
    */
   slug: string;
-  published?: boolean | null;
-  order?: number | null;
+  title: string;
+  /**
+   * Le prix payé par l'élève, en euros TTC.
+   */
   price: number;
+  /**
+   * Facultatif. L'ancien prix, affiché barré à côté du prix.
+   */
   oldPrice?: number | null;
   /**
-   * Ex. Technique, Business, Pack.
+   * Un mot affiché sur la carte. Ex. Technique, Business, Pack.
    */
   tag?: string | null;
+  /**
+   * Une ou deux phrases, 220 caractères au maximum.
+   */
   short: string;
+  /**
+   * Le texte de la page de la formation.
+   */
   description?: string | null;
+  /**
+   * Une photo horizontale de bonne qualité.
+   */
   image?: (number | null) | Media;
   /**
    * Ex. 12 h de vidéo
    */
   duration?: string | null;
+  /**
+   * Ex. Débutante, Confirmée
+   */
   level?: string | null;
   outcomes?:
     | {
@@ -172,8 +198,14 @@ export interface Course {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Un pack n'a pas de leçons à lui : l'élève qui l'achète reçoit les formations choisies ci-dessous.
+   */
   isBundle?: boolean | null;
   includes?: (number | Course)[] | null;
+  /**
+   * Un module est un chapitre. Glissez les modules et les leçons pour changer leur ordre.
+   */
   modules?:
     | {
         title: string;
@@ -184,11 +216,17 @@ export interface Course {
                * Ex. 14 min
                */
               duration?: string | null;
+              /**
+               * Affiche la mention « Extrait gratuit » dans le programme public.
+               */
               freePreview?: boolean | null;
               /**
-               * Lien YouTube (non répertorié), Vimeo ou fichier .mp4. Visible uniquement par les élèves inscrites.
+               * Collez le lien YouTube (vidéo « non répertoriée »), Vimeo ou d'un fichier .mp4. Visible uniquement par les élèves inscrites.
                */
               videoUrl?: string | null;
+              /**
+               * Texte affiché sous la vidéo, pour les élèves inscrites uniquement.
+               */
               notes?: string | null;
               id?: string | null;
             }[]
@@ -200,13 +238,15 @@ export interface Course {
   createdAt: string;
 }
 /**
+ * Les photos du site (formations, page d'accueil). Formats JPG, PNG ou WebP. Les vidéos des leçons ne se déposent pas ici : collez leur lien dans la leçon.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
   /**
-   * Lue par les lecteurs d'écran et par Google.
+   * Décrivez ce qu'on voit, en quelques mots (ex. « Tresses collées vues de profil »). Lue par les lecteurs d'écran et par Google.
    */
   alt: string;
   _objectKey?: string | null;
@@ -241,20 +281,29 @@ export interface Media {
   };
 }
 /**
- * Un accès ouvre une formation à une élève. Il est créé au paiement ; vous pouvez aussi en offrir un à la main.
+ * Un accès ouvre une formation à une élève. Il se crée tout seul quand elle paie. Pour offrir une formation : « Créer », choisissez l'élève et la formation, puis enregistrez. Pour retirer une formation à une élève, supprimez son accès.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "enrollments".
  */
 export interface Enrollment {
   id: number;
-  user: number | User;
-  course: number | Course;
-  source: 'achat' | 'offert';
-  order?: (number | null) | Order;
   /**
-   * Mis à jour quand l'élève coche une leçon.
+   * Tapez son email pour la trouver. Si elle n'apparaît pas, elle n'a pas encore de compte : demandez-lui de se connecter une fois sur le site, ou créez son compte dans « Comptes ».
    */
+  user: number | User;
+  /**
+   * Les packs ne sont pas proposés ici : pour offrir un pack, créez un accès pour chacune de ses formations. Une élève ne peut avoir qu'un seul accès par formation.
+   */
+  course: number | Course;
+  /**
+   * Laissez « Offert par l'académie » quand vous créez l'accès vous-même.
+   */
+  source: 'achat' | 'offert';
+  /**
+   * Rempli automatiquement quand l'accès vient d'un achat.
+   */
+  order?: (number | null) | Order;
   completedLessons?:
     | {
         [k: string]: unknown;
@@ -268,23 +317,35 @@ export interface Enrollment {
   createdAt: string;
 }
 /**
- * Les comptes sont créés à la première connexion. Le mot de passe est géré par Auth0.
+ * Les comptes des élèves. Un compte se crée tout seul à la première connexion ; le mot de passe se gère sur la page de connexion, pas ici. Pour ouvrir une formation à une élève, allez dans « Accès élèves ».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
+  /**
+   * L'adresse avec laquelle la personne se connecte. Elle ne se modifie plus une fois le compte créé.
+   */
   email: string;
+  /**
+   * L'élève peut le modifier depuis sa page « Mon compte ».
+   */
   name?: string | null;
+  /**
+   * Attention : « Gérante » donne tous les droits sur le site (formations, ventes, messages). Laissez « Élève » pour toutes les autres personnes. Vous ne pouvez pas changer votre propre rôle.
+   */
   role: 'owner' | 'eleve';
+  /**
+   * Rempli automatiquement à la première connexion. Vide tant que la personne ne s'est jamais connectée.
+   */
   auth0Sub?: string | null;
   updatedAt: string;
   createdAt: string;
   collection: 'users';
 }
 /**
- * Créées automatiquement au paiement. Le remboursement se fait dans Stripe.
+ * Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -296,21 +357,33 @@ export interface Order {
   total: number;
   status: 'pending' | 'paid' | 'refunded';
   paidAt?: string | null;
+  /**
+   * Référence technique, utile pour retrouver le paiement dans Stripe.
+   */
   stripeSessionId?: string | null;
+  /**
+   * Collez cette référence dans la recherche de Stripe pour ouvrir le paiement.
+   */
   stripePaymentIntentId?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Messages envoyés depuis la page Contact.
+ * Messages envoyés depuis la page Contact. Pour répondre, écrivez à l'adresse email du message depuis votre boîte mail, puis passez le statut sur « Répondu ».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "messages".
  */
 export interface Message {
   id: number;
+  /**
+   * « Nouveau » : à traiter, compté sur le tableau de bord. « Répondu » : vous avez répondu. « Archivé » : rien à faire (publicité, doublon…).
+   */
   status: 'nouveau' | 'repondu' | 'archive';
   name: string;
+  /**
+   * L'adresse à laquelle répondre.
+   */
   email: string;
   phone?: string | null;
   subject: string;
@@ -413,10 +486,10 @@ export interface PayloadMigration {
  * via the `definition` "courses_select".
  */
 export interface CoursesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
   published?: T;
   order?: T;
+  slug?: T;
+  title?: T;
   price?: T;
   oldPrice?: T;
   tag?: T;
@@ -611,6 +684,8 @@ export interface Home {
             lead?: string | null;
             image?: (number | null) | Media;
             imageSecondary?: (number | null) | Media;
+            imageHomme?: (number | null) | Media;
+            imageSecondaryHomme?: (number | null) | Media;
             primaryLabel?: string | null;
             primaryHref?: string | null;
             secondaryLabel?: string | null;
@@ -637,6 +712,7 @@ export interface Home {
             eyebrow?: string | null;
             course: number | Course;
             image?: (number | null) | Media;
+            imageHomme?: (number | null) | Media;
             points?:
               | {
                   text: string;
@@ -646,6 +722,25 @@ export interface Home {
             id?: string | null;
             blockName?: string | null;
             blockType: 'pack';
+          }
+        | {
+            eyebrow?: string | null;
+            title: string;
+            text?: string | null;
+            image?: (number | null) | Media;
+            /**
+             * Son prix et le bouton d'achat s'affichent dans la section.
+             */
+            course?: (number | null) | Course;
+            points?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'homme';
           }
         | {
             title: string;
@@ -666,6 +761,7 @@ export interface Home {
             title: string;
             subtitle?: string | null;
             images?: (number | Media)[] | null;
+            imagesHomme?: (number | Media)[] | null;
             id?: string | null;
             blockName?: string | null;
             blockType: 'galerie';
@@ -781,7 +877,11 @@ export interface SiteConfig {
  */
 export interface Theme {
   id: number;
+  /**
+   * Le visiteur passe du thème clair au thème sombre avec le soleil et la lune de l'en-tête. Le thème clair est affiché par défaut. Seules les couleurs changent.
+   */
   preset: 'signature' | 'nuit' | 'studio';
+  presetHomme?: ('signature' | 'nuit' | 'studio') | null;
   /**
    * Optionnel. Format #RRGGBB. Laissez vide pour garder celle du thème.
    */
@@ -806,6 +906,8 @@ export interface HomeSelect<T extends boolean = true> {
               lead?: T;
               image?: T;
               imageSecondary?: T;
+              imageHomme?: T;
+              imageSecondaryHomme?: T;
               primaryLabel?: T;
               primaryHref?: T;
               secondaryLabel?: T;
@@ -834,6 +936,24 @@ export interface HomeSelect<T extends boolean = true> {
               eyebrow?: T;
               course?: T;
               image?: T;
+              imageHomme?: T;
+              points?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        homme?:
+          | T
+          | {
+              eyebrow?: T;
+              title?: T;
+              text?: T;
+              image?: T;
+              course?: T;
               points?:
                 | T
                 | {
@@ -865,6 +985,7 @@ export interface HomeSelect<T extends boolean = true> {
               title?: T;
               subtitle?: T;
               images?: T;
+              imagesHomme?: T;
               id?: T;
               blockName?: T;
             };
@@ -981,6 +1102,7 @@ export interface SiteConfigSelect<T extends boolean = true> {
  */
 export interface ThemeSelect<T extends boolean = true> {
   preset?: T;
+  presetHomme?: T;
   accent?: T;
   radius?: T;
   updatedAt?: T;

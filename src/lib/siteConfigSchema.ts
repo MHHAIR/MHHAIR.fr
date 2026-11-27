@@ -56,6 +56,7 @@ const hex = z.union([
 
 export const themeSchema = z.object({
   preset: z.enum(["signature", "nuit", "studio"]),
+  presetHomme: z.enum(["signature", "nuit", "studio"]).nullish(),
   accent: hex.nullish(),
   radius: z.enum(["net", "doux", "rond"]).nullish(),
 });

@@ -16,12 +16,20 @@ export function getStripe() {
   return client;
 }
 
+export type FulfillResult =
+  | { fulfilled: true; orderId: number }
+  | { fulfilled: false; reason: "unpaid" | "unknown-order" | "refunded" };
+
 /**
  * Turns a paid Checkout session into access to the courses.
- * Called by the webhook and by the success page, so it must be safe to run twice.
+ * Called by the webhook (which Stripe may deliver several times) and by the success page,
+ * so it must be safe to run twice and in parallel.
+ *
+ * The order only becomes "paid" once every access exists. If anything fails midway the order
+ * stays "pending", this function throws, and the next Stripe retry finishes the job.
  */
-export async function fulfillCheckout(payload: Payload, session: Stripe.Checkout.Session) {
-  if (session.payment_status !== "paid") return { fulfilled: false as const };
+export async function fulfillCheckout(payload: Payload, session: Stripe.Checkout.Session): Promise<FulfillResult> {
+  if (session.payment_status !== "paid") return { fulfilled: false, reason: "unpaid" };
 
   const found = await payload.find({
     collection: "orders",
@@ -31,23 +39,15 @@ export async function fulfillCheckout(payload: Payload, session: Stripe.Checkout
     overrideAccess: true,
   });
   const order = found.docs[0];
-  if (!order) return { fulfilled: false as const };
+  const userId = order ? relationId(order.user) : -1;
+  if (!order || userId < 0) return { fulfilled: false, reason: "unknown-order" };
 
-  const userId = relationId(order.user);
+  // Stripe still reports a refunded session as "paid". Without this stop, a webhook retry or the
+  // buyer reloading the success page would mark the order paid again and reopen the courses.
+  if (order.status === "refunded") return { fulfilled: false, reason: "refunded" };
 
-  if (order.status !== "paid") {
-    await payload.update({
-      collection: "orders",
-      id: order.id,
-      data: {
-        status: "paid",
-        paidAt: new Date().toISOString(),
-        stripePaymentIntentId:
-          typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
-      },
-      overrideAccess: true,
-    });
-  }
+  // Already handled: do nothing, so an access the owner removed by hand is not silently recreated.
+  if (order.status === "paid") return { fulfilled: true, orderId: order.id };
 
   // A pack opens each course it contains; a single course opens itself.
   const courseIds = new Set<number>();
@@ -59,18 +59,21 @@ export async function fulfillCheckout(payload: Payload, session: Stripe.Checkout
       courseIds.add(item.id);
     }
   }
+  courseIds.delete(-1);
 
-  const existing = await payload.find({
-    collection: "enrollments",
-    where: { user: { equals: userId } },
-    limit: 100,
-    depth: 0,
-    overrideAccess: true,
-  });
-  const owned = new Set(existing.docs.map((enrollment) => relationId(enrollment.course)));
+  const hasAccess = async (courseId: number) => {
+    const existing = await payload.find({
+      collection: "enrollments",
+      where: { user: { equals: userId }, course: { equals: courseId } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    });
+    return existing.docs.length > 0;
+  };
 
   for (const courseId of courseIds) {
-    if (owned.has(courseId)) continue;
+    if (await hasAccess(courseId)) continue;
     try {
       await payload.create({
         collection: "enrollments",
@@ -78,10 +81,24 @@ export async function fulfillCheckout(payload: Payload, session: Stripe.Checkout
         overrideAccess: true,
       });
     } catch (error) {
-      // The unique (user, course) index rejects the duplicate when webhook and success page overlap.
-      payload.logger.warn({ err: error }, "enrollment already exists");
+      // The unique (user, course) index rejects the duplicate when webhook and success page overlap:
+      // that is fine. Any other failure (database busy...) must not be swallowed, or the buyer
+      // would end up with a paid order and no course.
+      if (!(await hasAccess(courseId))) throw error;
     }
   }
 
-  return { fulfilled: true as const, orderId: order.id };
+  await payload.update({
+    collection: "orders",
+    id: order.id,
+    data: {
+      status: "paid",
+      paidAt: new Date().toISOString(),
+      stripePaymentIntentId:
+        typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
+    },
+    overrideAccess: true,
+  });
+
+  return { fulfilled: true, orderId: order.id };
 }

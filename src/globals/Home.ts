@@ -10,6 +10,10 @@ const Hero: Block = {
     { name: "lead", type: "textarea", label: "Texte d'accroche" },
     { name: "image", type: "upload", relationTo: "media", label: "Photo principale" },
     { name: "imageSecondary", type: "upload", relationTo: "media", label: "Petite photo en superposition" },
+    // No longer displayed: photos are the same in both themes. Kept, hidden, so that
+    // the database column is not dropped while the site is live.
+    { name: "imageHomme", type: "upload", relationTo: "media", admin: { hidden: true } },
+    { name: "imageSecondaryHomme", type: "upload", relationTo: "media", admin: { hidden: true } },
     {
       type: "row",
       fields: [
@@ -58,6 +62,32 @@ const Pack: Block = {
     { name: "eyebrow", type: "text", label: "Sur-titre" },
     { name: "course", type: "relationship", relationTo: "courses", label: "Pack à mettre en avant", required: true },
     { name: "image", type: "upload", relationTo: "media", label: "Photo" },
+    // No longer displayed (see the hero block); kept hidden to leave the database untouched.
+    { name: "imageHomme", type: "upload", relationTo: "media", admin: { hidden: true } },
+    {
+      name: "points",
+      type: "array",
+      label: "Arguments",
+      fields: [{ name: "text", type: "text", required: true }],
+    },
+  ],
+};
+
+const Homme: Block = {
+  slug: "homme",
+  labels: { singular: "Section Homme", plural: "Sections Homme" },
+  fields: [
+    { name: "eyebrow", type: "text", label: "Sur-titre" },
+    { name: "title", type: "text", label: "Titre", required: true },
+    { name: "text", type: "textarea", label: "Texte" },
+    { name: "image", type: "upload", relationTo: "media", label: "Photo" },
+    {
+      name: "course",
+      type: "relationship",
+      relationTo: "courses",
+      label: "Formation à mettre en avant",
+      admin: { description: "Son prix et le bouton d'achat s'affichent dans la section." },
+    },
     {
       name: "points",
       type: "array",
@@ -93,6 +123,8 @@ const Galerie: Block = {
     { name: "title", type: "text", label: "Titre", required: true },
     { name: "subtitle", type: "textarea", label: "Sous-titre" },
     { name: "images", type: "upload", relationTo: "media", hasMany: true, label: "Photos" },
+    // No longer displayed (see the hero block); kept hidden to leave the database untouched.
+    { name: "imagesHomme", type: "upload", relationTo: "media", hasMany: true, admin: { hidden: true } },
   ],
 };
 
@@ -172,7 +204,7 @@ export const Home: GlobalConfig = {
       type: "blocks",
       label: "Sections",
       labels: { singular: "Section", plural: "Sections" },
-      blocks: [Hero, Formations, Pack, Valeurs, Galerie, Video, Avis, Faq, Cta],
+      blocks: [Hero, Formations, Pack, Homme, Valeurs, Galerie, Video, Avis, Faq, Cta],
     },
   ],
 };

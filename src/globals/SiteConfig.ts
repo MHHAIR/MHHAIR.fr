@@ -125,15 +125,26 @@ export const Theme: GlobalConfig = {
     {
       name: "preset",
       type: "select",
-      label: "Thème",
+      label: "Thème clair (soleil)",
       required: true,
       defaultValue: "signature",
+      options: Object.entries(PRESETS).map(([value, preset]) => ({ value, label: preset.label })),
+      admin: {
+        description:
+          "Le visiteur passe du thème clair au thème sombre avec le soleil et la lune de l'en-tête. Le thème clair est affiché par défaut. Seules les couleurs changent.",
+      },
+    },
+    {
+      name: "presetHomme",
+      type: "select",
+      label: "Thème sombre (lune)",
+      defaultValue: "nuit",
       options: Object.entries(PRESETS).map(([value, preset]) => ({ value, label: preset.label })),
     },
     {
       name: "accent",
       type: "text",
-      label: "Couleur d'accent personnalisée",
+      label: "Couleur d'accent personnalisée (thème clair)",
       admin: { description: "Optionnel. Format #RRGGBB. Laissez vide pour garder celle du thème." },
     },
     {
