@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { nobody, ownerOrOwnDocs } from "../access";
+import { notifyOrderPaid } from "../lib/notify";
 
 export const Orders: CollectionConfig = {
   slug: "orders",
@@ -20,6 +21,16 @@ export const Orders: CollectionConfig = {
     update: nobody,
     // Abandoned checkouts can be cleaned up; paid orders stay for the accounts.
     delete: ({ req }) => (req.user?.role === "owner" ? { status: { not_equals: "paid" } } : false),
+  },
+  hooks: {
+    // One email to the owner and one to the student, the moment the order becomes paid.
+    // A webhook retry finds the order already paid, so nothing is sent twice.
+    afterChange: [
+      async ({ doc, previousDoc, req }) => {
+        if (doc.status === "paid" && previousDoc?.status !== "paid") await notifyOrderPaid(req.payload, doc.id);
+        return doc;
+      },
+    ],
   },
   fields: [
     { name: "user", type: "relationship", relationTo: "users", label: "Élève", required: true, index: true },

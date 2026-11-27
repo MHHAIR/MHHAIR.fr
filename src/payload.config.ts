@@ -1,6 +1,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { resendAdapter } from "@payloadcms/email-resend";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { attachDatabasePool } from "@vercel/functions";
 import { fr } from "payload/i18n/fr";
@@ -15,6 +16,7 @@ import { Users } from "./collections/Users";
 import { Home } from "./globals/Home";
 import { cellar, cellarClientConfig, cellarReady, MEDIA_FILE_PATH } from "./lib/cellar";
 import { SiteConfig, Theme } from "./globals/SiteConfig";
+import { emailReady, emailSender } from "./lib/notify";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +37,14 @@ export default buildConfig({
       beforeDashboard: ["@/components/admin/DashboardStats#DashboardStats"],
     },
   },
+  // Emails go through Resend once RESEND_API_KEY is set; without it nothing is sent.
+  email: emailReady
+    ? resendAdapter({
+        apiKey: process.env.RESEND_API_KEY || "",
+        defaultFromAddress: emailSender().address,
+        defaultFromName: emailSender().name,
+      })
+    : undefined,
   i18n: { supportedLanguages: { fr }, fallbackLanguage: "fr" },
   collections: [Courses, Enrollments, Users, Orders, Messages, Media],
   globals: [Home, SiteConfig, Theme],
