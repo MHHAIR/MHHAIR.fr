@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { formatPrice } from "@/lib/data";
+import { jsonLdHtml } from "@/lib/seo";
 import type { Course, Home } from "@/payload-types";
 import { AutoplayVideo } from "./AutoplayVideo";
 import { AddToCartButton } from "./cart";
@@ -208,31 +209,43 @@ function Homme({ block, context }: { block: BlockOf<"homme">; context: Context }
 
 function Valeurs({ block }: { block: BlockOf<"valeurs"> }) {
   return (
-    <section id="academie" className="bg-surface">
-      <div className="shell grid gap-12 py-16 md:py-24 lg:grid-cols-[0.9fr_1.1fr]">
-        <div>
-          <SectionHeading title={block.title} subtitle={block.subtitle} eyebrow="L'académie" />
-          {block.image && (
-            <Reveal delay={100} className="relative mt-10 aspect-[4/3] overflow-hidden rounded-[var(--radius)]">
-              <Photo media={block.image} sizes="(min-width: 1024px) 480px, 100vw" />
-            </Reveal>
-          )}
+    // Same split as the hero and the pack: the photo fills one half, edge to edge, and the reasons
+    // sit next to it as cards. Without a photo the text takes the whole width.
+    <section id="academie" className={`grid bg-surface ${block.image ? "lg:min-h-dvh lg:grid-cols-2" : ""}`}>
+      {block.image && (
+        <div className="relative aspect-[4/3] max-h-[60dvh] w-full lg:aspect-auto lg:max-h-none">
+          <Photo media={block.image} sizes="(min-width: 1024px) 50vw, 100vw" className="object-[35%_center]" />
         </div>
-        <ol className="border-t border-line">
-          {(block.items ?? []).map((item, index) => (
-            <li key={item.id ?? index} className="border-b border-line">
-              <Reveal delay={index * 80} className="grid gap-x-6 gap-y-2 py-8 sm:grid-cols-[3.5rem_1fr]">
-                <span className="font-display text-2xl text-accent" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <h3 className="text-2xl">{item.title}</h3>
-                  <p className="mt-2 text-muted">{item.text}</p>
-                </div>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
+      )}
+      <div className="flex items-center px-5 py-16 md:px-8 md:py-24 lg:px-14 xl:px-20 2xl:px-28">
+        <div className={`w-full ${block.image ? "" : "mx-auto max-w-4xl"}`}>
+          <Reveal>
+            <p className="eyebrow">L'académie</p>
+            <h2 className="mt-3 text-4xl md:text-5xl lg:text-[clamp(3rem,3.6vw,5rem)]">{block.title}</h2>
+            {block.subtitle && <p className="mt-5 max-w-2xl text-lg text-muted 2xl:text-2xl">{block.subtitle}</p>}
+          </Reveal>
+          <ol className="mt-10 grid gap-4 2xl:mt-12 2xl:gap-5">
+            {(block.items ?? []).map((item, index) => (
+              <li key={item.id ?? index}>
+                <Reveal
+                  delay={index * 80}
+                  className="flex gap-5 rounded-[var(--radius)] border border-line bg-canvas p-6 md:p-7 2xl:p-8"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent font-display text-xl text-accent-ink"
+                  >
+                    {index + 1}
+                  </span>
+                  <div>
+                    <h3 className="text-2xl 2xl:text-3xl">{item.title}</h3>
+                    <p className="mt-2 text-muted 2xl:text-lg">{item.text}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
@@ -337,7 +350,7 @@ function Faq({ block }: { block: BlockOf<"faq"> }) {
           </details>
         ))}
       </Reveal>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
     </section>
   );
 }

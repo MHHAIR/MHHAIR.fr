@@ -1,5 +1,6 @@
 import { APIError, type CollectionConfig } from "payload";
 import { isOwner, isOwnerField } from "../access";
+import { refreshContent } from "../lib/contentCache";
 
 function slugify(value: string) {
   return value
@@ -32,6 +33,8 @@ export const Courses: CollectionConfig = {
     delete: isOwner,
   },
   hooks: {
+    afterChange: [refreshContent],
+    afterDelete: [refreshContent],
     beforeDelete: [
       async ({ id, req }) => {
         // Students who bought the course would lose it, and the database refuses the deletion
@@ -240,10 +243,11 @@ export const Courses: CollectionConfig = {
                       },
                       // Never exposed through the public API: pages read it server side after checking enrollment.
                       access: { read: isOwnerField },
-                      // A link pasted without https:// would give the student an empty player.
+                      // A link pasted without https:// would give the student an empty player. A path
+                      // on this site ("/videos/…") is refused: such a file is public, paid or not.
                       validate: (value: unknown) =>
                         !value ||
-                        /^(https:\/\/|\/)\S+$/.test(String(value).trim()) ||
+                        /^https:\/\/\S+$/.test(String(value).trim()) ||
                         "Le lien doit commencer par https:// (copiez-le depuis la barre d'adresse de la vidéo).",
                     },
                     {

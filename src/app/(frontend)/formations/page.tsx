@@ -2,19 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CourseCard } from "@/components/CourseCard";
 import { Reveal } from "@/components/Reveal";
+import { baseUrl } from "@/lib/auth0";
 import { getCourses, getCurrentUser, ownedCourseIds } from "@/lib/data";
+import { jsonLdHtml, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Les formations",
-  description: "Le catalogue des formations vidéo : technique des tresses et vanilles, et lancement de son activité.",
-};
+export const metadata: Metadata = pageMeta({
+  title: "Formations tresses, vanilles et business en ligne",
+  description:
+    "Le catalogue des formations vidéo de coiffure afro : box braids, knotless, vanilles, tresses homme et lancement de son activité. Paiement unique, accès à vie.",
+  path: "/formations",
+});
 
 export default async function FormationsPage() {
   const [courses, user] = await Promise.all([getCourses(), getCurrentUser()]);
   const owned = user ? await ownedCourseIds(user.id) : new Set<number>();
+  const base = baseUrl();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: courses.map((course, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: course.title,
+      url: `${base}/formations/${course.slug}`,
+    })),
+  };
 
   return (
     <section className="shell py-14 md:py-20">
+      {courses.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />}
       <div className="max-w-2xl">
         <p className="eyebrow rise">Le catalogue</p>
         <h1 className="rise mt-3 text-5xl md:text-6xl">Les formations</h1>

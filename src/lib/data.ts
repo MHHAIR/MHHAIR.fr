@@ -2,8 +2,10 @@ import "server-only";
 import config from "@payload-config";
 import { cookies, headers } from "next/headers";
 import { getPayload } from "payload";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import type { Course, Enrollment, Media } from "@/payload-types";
+import { CONTENT_TAG } from "./contentCache";
+import { relationId } from "./records";
 import { parseUnivers, UNIVERS_COOKIE } from "./univers";
 
 export const payloadClient = cache(() => getPayload({ config }));
@@ -18,23 +20,33 @@ export const getCurrentUser = cache(async () => {
   return user ?? null;
 });
 
-export const getSiteConfig = cache(async () => {
+/**
+ * Public content is the same for every visitor, so it is read from the database once and kept:
+ * a visitor who is not signed in opens no database connection at all (the plan allows only five).
+ * Saving in the admin drops the copy at once (see refreshContent); the five minutes are a safety
+ * net for changes made outside the site, such as the seed script.
+ */
+function publicContent<Args extends unknown[], Result>(key: string, read: (...args: Args) => Promise<Result>) {
+  return cache(unstable_cache(read, [key], { tags: [CONTENT_TAG], revalidate: 300 }));
+}
+
+export const getSiteConfig = publicContent("site-config", async () => {
   const payload = await payloadClient();
   return payload.findGlobal({ slug: "site-config" });
 });
 
-export const getTheme = cache(async () => {
+export const getTheme = publicContent("theme", async () => {
   const payload = await payloadClient();
   return payload.findGlobal({ slug: "theme" });
 });
 
-export const getHome = cache(async () => {
+export const getHome = publicContent("home", async () => {
   const payload = await payloadClient();
   return payload.findGlobal({ slug: "home", depth: 2 });
 });
 
 /** Published catalogue, without any video link (field access strips them). */
-export const getCourses = cache(async () => {
+export const getCourses = publicContent("courses", async () => {
   const payload = await payloadClient();
   const result = await payload.find({
     collection: "courses",
@@ -47,7 +59,7 @@ export const getCourses = cache(async () => {
   return result.docs;
 });
 
-export const getCourseBySlug = cache(async (slug: string) => {
+export const getCourseBySlug = publicContent("course", async (slug: string) => {
   const payload = await payloadClient();
   const result = await payload.find({
     collection: "courses",
@@ -77,24 +89,4 @@ export async function ownedCourseIds(userId: number) {
   return new Set(enrollments.map((enrollment) => relationId(enrollment.course)));
 }
 
-export function relationId(value: number | { id: number } | null | undefined) {
-  if (value == null) return -1;
-  return typeof value === "number" ? value : value.id;
-}
-
-export function mediaOf(value: number | Media | null | undefined): Media | null {
-  return value && typeof value === "object" ? value : null;
-}
-
-export function completedOf(enrollment: Enrollment): string[] {
-  const value = enrollment.completedLessons;
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
-export function lessonCount(course: Course) {
-  return (course.modules ?? []).reduce((total, module) => total + (module.lessons?.length ?? 0), 0);
-}
-
-export function formatPrice(amount: number) {
-  return `${amount.toLocaleString("fr-FR")} €`;
-}
+export { completedOf, formatPrice, lessonCount, mediaOf, relationId } from "./records";

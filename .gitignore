@@ -31,3 +31,6 @@ livrables/
 
 # Journal d'écriture du serveur MCP Auth0
 .auth0-mcp-writes.log
+
+# Captures envoyées par WhatsApp pendant le travail : pas du code.
+/WhatsApp Image*.jpeg

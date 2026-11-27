@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { anyone, isOwner } from "../access";
+import { refreshContent } from "../lib/contentCache";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -14,6 +15,8 @@ export const Media: CollectionConfig = {
   },
   // Images are shown on public pages, so anyone may read them. Only the owner uploads.
   access: { read: anyone, create: isOwner, update: isOwner, delete: isOwner },
+  // Pages keep a copy of each photo's address and description.
+  hooks: { afterChange: [refreshContent], afterDelete: [refreshContent] },
   upload: {
     staticDir: "media",
     mimeTypes: ["image/*"],

@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
 import Image from "next/image";
 import { getCurrentUser, getSiteConfig } from "@/lib/data";
+import { pageMeta } from "@/lib/seo";
 
-const PHOTO = "/images/contact-portrait.jpg";
+const PHOTO = "/images/galerie/femme-trio-profils.jpg";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Contact",
   description: "Une question sur une formation, un paiement ou votre espace élève ? Écrivez-nous.",
-};
+  path: "/contact",
+  image: PHOTO,
+});
 
 export default async function ContactPage() {
   const [site, user] = await Promise.all([getSiteConfig(), getCurrentUser()]);
@@ -29,16 +32,20 @@ export default async function ContactPage() {
     // The photo column is narrower than half: a portrait in a wide column gets cropped hard.
     <section className="grid lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[2fr_3fr]">
       <div className="on-inverse relative isolate flex min-h-[30rem] items-end overflow-hidden bg-inverse text-inverse-ink">
-        <Image
-          src={PHOTO}
-          alt=""
-          fill
-          priority
-          sizes="(min-width: 1024px) 40vw, 100vw"
-          className="unveil -z-20 object-cover object-top"
-        />
-        {/* Darkens only the lower part, where the text sits; the face at the top stays clear. */}
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-inverse from-25% via-inverse/60 via-55% to-transparent to-80%" />
+        {/* The top third of this photo is empty backdrop. The frame is taller than the column and
+            hangs from its bottom, so that part is cut off and the three faces sit above the text. */}
+        <div className="absolute inset-x-0 bottom-0 -z-20 h-[120%]">
+          <Image
+            src={PHOTO}
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1024px) 50vw, 125vw"
+            className="unveil object-cover"
+          />
+        </div>
+        {/* Darkens only the lower part, where the text sits; the faces at the top stay clear. */}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-inverse from-25% via-inverse/60 via-45% to-transparent to-65%" />
         <div className="w-full px-5 py-10 md:px-8 md:py-14 lg:px-14 xl:px-20">
           <p className="eyebrow rise">Contact</p>
           <h1 className="rise mt-3 text-5xl md:text-6xl 2xl:text-7xl">Parlons de votre projet</h1>

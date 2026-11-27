@@ -11,6 +11,10 @@ const schema = z.object({
   message: z.string().trim().min(10, "Écrivez votre message (au moins quelques mots).").max(4000),
 });
 
+/** Messages accepted per hour: from one email address, and from everybody together. */
+const MAX_PER_SENDER = 3;
+const MAX_PER_HOUR = 30;
+
 export type ContactState = {
   status: "idle" | "sent" | "error";
   message?: string;
@@ -44,6 +48,20 @@ export async function sendMessage(_previous: ContactState, formData: FormData): 
 
   try {
     const payload = await payloadClient();
+    // shortcut: the limits are counted in the database, not per visitor. A robot can fill the hourly
+    // total and close the form for an hour, but it can no longer flood the mailbox or the email quota.
+    const lastHour = { createdAt: { greater_than: new Date(Date.now() - 3_600_000).toISOString() } };
+    const [fromSender, fromAll] = await Promise.all([
+      payload.count({ collection: "messages", where: { ...lastHour, email: { equals: parsed.data.email } }, overrideAccess: true }),
+      payload.count({ collection: "messages", where: lastHour, overrideAccess: true }),
+    ]);
+    if (fromSender.totalDocs >= MAX_PER_SENDER || fromAll.totalDocs >= MAX_PER_HOUR) {
+      return {
+        status: "error",
+        message: "Nous avons reçu beaucoup de messages. Réessayez dans une heure : le vôtre est gardé dans le formulaire.",
+        values,
+      };
+    }
     await payload.create({ collection: "messages", data: { ...parsed.data, status: "nouveau" }, overrideAccess: true });
     return { status: "sent" };
   } catch {

@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { baseUrl } from "@/lib/auth0";
 import { getCurrentUser, getSiteConfig, getTheme, getUnivers } from "@/lib/data";
+import { DEFAULT_SHARE_IMAGE, jsonLdHtml } from "@/lib/seo";
 import { activePreset, themeVariables } from "@/lib/theme";
 import "./globals.css";
 
@@ -26,7 +27,12 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(baseUrl()),
     title: { default: title, template: `%s · ${name}` },
     description,
-    openGraph: { title, description, siteName: name, locale: "fr_FR", type: "website", images: ["/images/About.jpg"] },
+    // Resolved against the page being rendered, so every page gets its own canonical address.
+    alternates: { canonical: "./" },
+    openGraph: { title, description, url: "./", siteName: name, locale: "fr_FR", type: "website", images: [DEFAULT_SHARE_IMAGE] },
+    robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
+    // Paste the code given by Google Search Console in this variable to prove ownership of the site.
+    verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
     icons: { icon: "/images/logo-noir.png" },
   };
 }
@@ -40,16 +46,33 @@ export default async function FrontendLayout({ children }: { children: ReactNode
   ]);
   const name = site.brand?.name || "MHHair";
 
+  const base = baseUrl();
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    name,
-    url: baseUrl(),
-    logo: `${baseUrl()}/images/logo-noir.png`,
-    description: site.seo?.description || FALLBACK_DESCRIPTION,
-    email: site.contact?.email || undefined,
-    telephone: site.contact?.phone || undefined,
-    sameAs: [site.social?.instagram, site.social?.tiktok, site.social?.facebook, site.social?.youtube].filter(Boolean),
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${base}/#organization`,
+        name,
+        url: base,
+        logo: `${base}/images/logo-noir.png`,
+        image: `${base}${DEFAULT_SHARE_IMAGE}`,
+        slogan: site.brand?.slogan || undefined,
+        description: site.seo?.description || FALLBACK_DESCRIPTION,
+        email: site.contact?.email || undefined,
+        telephone: site.contact?.phone || undefined,
+        knowsAbout: ["Coiffure afro-caribéenne", "Tresses", "Box braids", "Knotless braids", "Vanilles", "Cheveux texturés"],
+        sameAs: [site.social?.instagram, site.social?.tiktok, site.social?.facebook, site.social?.youtube].filter(Boolean),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${base}/#website`,
+        name,
+        url: base,
+        inLanguage: "fr-FR",
+        publisher: { "@id": `${base}/#organization` },
+      },
+    ],
   };
 
   return (
@@ -80,7 +103,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
           {children}
         </main>
         <SiteFooter site={site} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       </body>
     </html>
   );

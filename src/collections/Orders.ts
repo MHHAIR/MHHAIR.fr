@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, Where } from "payload";
 import { nobody, ownerOrOwnDocs } from "../access";
 import { notifyOrderPaid } from "../lib/notify";
 
@@ -11,7 +11,7 @@ export const Orders: CollectionConfig = {
     listSearchableFields: ["stripeSessionId", "stripePaymentIntentId"],
     group: "Ventes",
     description:
-      "Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.",
+      "Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer ; une commande en attente peut être supprimée au bout de 24 h. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.",
   },
   access: {
     read: ownerOrOwnDocs,
@@ -19,8 +19,23 @@ export const Orders: CollectionConfig = {
     // overrideAccess; nobody edits one by hand, so "paid" always means Stripe was paid.
     create: nobody,
     update: nobody,
-    // Abandoned checkouts can be cleaned up; paid orders stay for the accounts.
-    delete: ({ req }) => (req.user?.role === "owner" ? { status: { not_equals: "paid" } } : false),
+    // Abandoned checkouts can be cleaned up; paid orders stay for the accounts. A pending order is
+    // kept for a day: its Stripe payment page stays open that long, and a buyer who paid after the
+    // order was deleted would be charged without getting the course.
+    delete: ({ req }): boolean | Where =>
+      req.user?.role === "owner"
+        ? {
+            or: [
+              { status: { equals: "refunded" } },
+              {
+                and: [
+                  { status: { equals: "pending" } },
+                  { createdAt: { less_than: new Date(Date.now() - 86_400_000).toISOString() } },
+                ],
+              },
+            ],
+          }
+        : false,
   },
   hooks: {
     // One email to the owner and one to the student, the moment the order becomes paid.

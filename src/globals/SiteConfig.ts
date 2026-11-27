@@ -1,5 +1,6 @@
 import { APIError, type GlobalConfig } from "payload";
 import { anyone, isOwner } from "../access";
+import { refreshContent } from "../lib/contentCache";
 import { firstIssue, siteConfigSchema, themeSchema } from "../lib/siteConfigSchema";
 import { PRESETS } from "../lib/theme";
 
@@ -17,6 +18,7 @@ export const SiteConfig: GlobalConfig = {
         return data;
       },
     ],
+    afterChange: [refreshContent],
   },
   fields: [
     {
@@ -120,6 +122,7 @@ export const Theme: GlobalConfig = {
         return data;
       },
     ],
+    afterChange: [refreshContent],
   },
   fields: [
     {

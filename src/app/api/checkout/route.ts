@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { baseUrl } from "@/lib/auth0";
 import { getCurrentUser, ownedCourseIds, payloadClient, relationId } from "@/lib/data";
-import { getStripe, stripeConfigured } from "@/lib/stripe";
+import { fulfillCheckout, getStripe, stripeConfigured } from "@/lib/stripe";
 
 const bodySchema = z.object({ items: z.array(z.string().min(1).max(120)).min(1).max(10) });
 
@@ -34,6 +34,33 @@ export async function POST(request: Request) {
       { error: "Une formation de votre panier n'est plus disponible. Retirez-la puis réessayez." },
       { status: 400 },
     );
+  }
+
+  // A payment page opened earlier (another tab, another device) is closed before a new one starts:
+  // two open pages for the same course could both be paid. One that was just paid is recorded
+  // first, so the check below sees the course as owned.
+  const stripe = getStripe();
+  const unfinished = await payload.find({
+    collection: "orders",
+    where: { user: { equals: user.id }, status: { equals: "pending" }, stripeSessionId: { exists: true } },
+    limit: 20,
+    depth: 0,
+    overrideAccess: true,
+  });
+  for (const previous of unfinished.docs) {
+    if (!previous.stripeSessionId) continue;
+    try {
+      const session = await stripe.checkout.sessions.retrieve(previous.stripeSessionId);
+      if (session.status === "complete") {
+        await fulfillCheckout(payload, session);
+        continue;
+      }
+      if (session.status === "open") await stripe.checkout.sessions.expire(session.id);
+      await payload.delete({ collection: "orders", id: previous.id, overrideAccess: true });
+    } catch (error) {
+      // Not a reason to refuse the sale: an order left by a former Stripe account can never be read.
+      payload.logger.error({ err: error, orderId: previous.id }, "checkout: closing an earlier payment page");
+    }
   }
 
   // Prices always come from the database, never from the browser.
@@ -80,7 +107,7 @@ export async function POST(request: Request) {
     // VAT (art. 293 B du CGI), so each session opts out. Remove this line to use Managed Payments.
     const standardCheckout = { managed_payments: { enabled: false } } as object;
 
-    const session = await getStripe().checkout.sessions.create({
+    const session = await stripe.checkout.sessions.create({
       ...standardCheckout,
       mode: "payment",
       locale: "fr",
@@ -95,6 +122,9 @@ export async function POST(request: Request) {
         },
       })),
       metadata: { orderId: String(order.id) },
+      // Shows a "code promo" field on the payment page. It only accepts codes created in Stripe
+      // (Produits > Bons de réduction); without any code there, the field refuses everything.
+      allow_promotion_codes: true,
       // The payment page wears the colours of the site (Femme preset in src/lib/theme.ts).
       // Stripe downloads the logo itself, so it is only sent when the site is reachable from outside.
       branding_settings: {

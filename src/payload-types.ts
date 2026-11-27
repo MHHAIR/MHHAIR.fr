@@ -221,7 +221,7 @@ export interface Course {
                */
               freePreview?: boolean | null;
               /**
-               * Collez le lien YouTube (vidéo « non répertoriée »), Vimeo ou d'un fichier .mp4. Visible uniquement par les élèves inscrites.
+               * Collez le lien Vimeo, YouTube (vidéo « non répertoriée ») ou d'un fichier .mp4. Le lien n'est montré qu'aux élèves inscrites. Pour protéger vos vidéos, préférez Vimeo avec l'option « Masquer de Vimeo » et la restriction au domaine du site : un lien YouTube non répertorié peut être partagé par n'importe quelle élève.
                */
               videoUrl?: string | null;
               /**
@@ -345,7 +345,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.
+ * Les commandes se créent et se mettent à jour toutes seules au paiement : elles se consultent mais ne se modifient pas ici. « En attente de paiement » = la personne a ouvert la page de paiement sans payer ; une commande en attente peut être supprimée au bout de 24 h. Un remboursement se fait dans Stripe ; l'accès à la formation est alors retiré automatiquement.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".

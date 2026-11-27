@@ -1,5 +1,6 @@
 import type { Block, GlobalConfig } from "payload";
 import { anyone, isOwner } from "../access";
+import { refreshContent } from "../lib/contentCache";
 
 const Hero: Block = {
   slug: "hero",
@@ -198,6 +199,7 @@ export const Home: GlobalConfig = {
   admin: { group: "Contenu", description: "Glissez les sections pour changer leur ordre." },
   access: { read: anyone, update: isOwner },
   versions: { max: 20 },
+  hooks: { afterChange: [refreshContent] },
   fields: [
     {
       name: "layout",

@@ -1,6 +1,5 @@
-import "server-only";
 import type { Enrollment, Order } from "@/payload-types";
-import { completedOf, lessonCount, relationId } from "./data";
+import { completedOf, lessonCount, relationId } from "./records";
 
 /**
  * The "satisfait ou remboursé" guarantee of the terms of sale (/legal, section 6):
@@ -22,7 +21,7 @@ export type RefundCheck = {
 /** An order is refunded as a whole, so the progress is counted over every course it opened. */
 export function checkRefund(
   order: Pick<Order, "id" | "status" | "paidAt" | "createdAt">,
-  enrollments: Enrollment[],
+  enrollments: Pick<Enrollment, "order" | "course" | "completedLessons">[],
   now = new Date(),
 ): RefundCheck {
   const deadline = new Date(new Date(order.paidAt ?? order.createdAt).getTime() + REFUND_DAYS * 86_400_000);

@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSiteConfig } from "@/lib/data";
 import { REFUND_DAYS, REFUND_MAX_PERCENT } from "@/lib/refund";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Informations légales",
   description: "Mentions légales, conditions générales de vente et politique de confidentialité.",
-};
+  path: "/legal",
+});
 
 /** A value still missing in the admin is shown as a visible gap, never silently dropped. */
 function Value({ value, label }: { value?: string | null; label: string }) {

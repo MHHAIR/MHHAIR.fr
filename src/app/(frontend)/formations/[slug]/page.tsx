@@ -5,7 +5,8 @@ import { AddToCartButton } from "@/components/cart";
 import { Photo } from "@/components/Photo";
 import { Reveal } from "@/components/Reveal";
 import { baseUrl } from "@/lib/auth0";
-import { formatPrice, getCourseBySlug, getCurrentUser, lessonCount, ownedCourseIds } from "@/lib/data";
+import { formatPrice, getCourseBySlug, getCurrentUser, lessonCount, mediaOf, ownedCourseIds } from "@/lib/data";
+import { jsonLdHtml, pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,7 +14,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const course = await getCourseBySlug(slug);
   if (!course) return { title: "Formation introuvable" };
-  return { title: course.title, description: course.short };
+  return pageMeta({
+    title: course.title,
+    description: course.short,
+    path: `/formations/${course.slug}`,
+    image: mediaOf(course.image)?.url,
+  });
 }
 
 export default async function CoursePage({ params }: Props) {
@@ -34,20 +40,54 @@ export default async function CoursePage({ params }: Props) {
     { label: "Accès", value: "À vie" },
   ].filter((fact): fact is { label: string; value: string } => fact !== null);
 
+  const base = baseUrl();
+  const url = `${base}/formations/${course.slug}`;
+  const image = mediaOf(course.image)?.url;
+  // "12 h de vidéo" becomes PT12H, the form search engines expect. Any other wording is left out.
+  const hours = course.duration?.match(/(\d+)\s*h/i)?.[1];
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Course",
-    name: course.title,
-    description: course.short,
-    inLanguage: "fr",
-    provider: { "@type": "Organization", name: "MHHair", url: baseUrl() },
-    offers: {
-      "@type": "Offer",
-      price: course.price,
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: `${baseUrl()}/formations/${course.slug}`,
-    },
+    "@graph": [
+      {
+        "@type": "Course",
+        "@id": `${url}#course`,
+        name: course.title,
+        description: course.description || course.short,
+        url,
+        image: image ? new URL(image, base).toString() : undefined,
+        inLanguage: "fr",
+        educationalLevel: course.level || undefined,
+        teaches: course.outcomes?.map((outcome) => outcome.text),
+        syllabusSections: course.isBundle
+          ? undefined
+          : course.modules?.map((module) => ({ "@type": "Syllabus", name: module.title })),
+        hasPart: course.isBundle
+          ? included.map((item) => ({ "@type": "Course", name: item.title, url: `${base}/formations/${item.slug}` }))
+          : undefined,
+        provider: { "@id": `${base}/#organization` },
+        hasCourseInstance: {
+          "@type": "CourseInstance",
+          courseMode: "Online",
+          courseWorkload: hours ? `PT${hours}H` : undefined,
+        },
+        offers: {
+          "@type": "Offer",
+          category: "Paid",
+          price: course.price,
+          priceCurrency: "EUR",
+          availability: "https://schema.org/InStock",
+          url,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Accueil", item: base },
+          { "@type": "ListItem", position: 2, name: "Formations", item: `${base}/formations` },
+          { "@type": "ListItem", position: 3, name: course.title, item: url },
+        ],
+      },
+    ],
   };
 
   return (
@@ -205,7 +245,7 @@ export default async function CoursePage({ params }: Props) {
         )}
       </section>
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
     </>
   );
 }
