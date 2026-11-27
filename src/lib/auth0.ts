@@ -9,11 +9,13 @@ function domain() {
 }
 
 export function baseUrl() {
+  // On Vercel the production domain is provided by the platform (host only, no protocol).
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   return (
     process.env.APP_BASE_URL ||
     process.env.AUTH0_BASE_URL ||
     process.env.NEXT_PUBLIC_BASE_URL ||
-    "http://localhost:3000"
+    (vercel ? `https://${vercel}` : "http://localhost:3000")
   ).replace(/\/+$/, "");
 }
 
