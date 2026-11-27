@@ -2,6 +2,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { s3Storage } from "@payloadcms/storage-s3";
+import { attachDatabasePool } from "@vercel/functions";
 import { fr } from "payload/i18n/fr";
 import { buildConfig } from "payload";
 import sharp from "sharp";
@@ -24,7 +25,8 @@ const cellar = {
   secret: process.env.CELLAR_ADDON_KEY_SECRET,
   bucket: process.env.CELLAR_BUCKET,
 };
-const cellarReady = Boolean(cellar.host && cellar.key && cellar.secret && cellar.bucket);
+const onVercel = Boolean(process.env.VERCEL);
+const cellarReady =Boolean(cellar.host && cellar.key && cellar.secret && cellar.bucket);
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || "",
@@ -41,8 +43,13 @@ export default buildConfig({
   collections: [Courses, Enrollments, Users, Orders, Messages, Media],
   globals: [Home, SiteConfig, Theme],
   db: postgresAdapter({
-    // Small Clever Cloud plans allow very few connections: keep the pool well under the limit.
-    pool: { connectionString: databaseUrl, max: 3 },
+    // Small Clever Cloud plans allow very few connections. On Vercel every function instance
+    // has its own pool, so each one keeps a single connection and drops it quickly when idle.
+    pool: {
+      connectionString: databaseUrl,
+      max: onVercel ? 1 : 3,
+      idleTimeoutMillis: onVercel ? 5000 : 10000,
+    },
     // Clever Cloud ships extension tables and views in the public schema.
     // Without this filter the dev schema push tries to drop them and fails.
     extensions: ["postgis"],
@@ -71,6 +78,11 @@ export default buildConfig({
     }),
   ],
   sharp,
+  onInit: async (payload) => {
+    // Lets Vercel close idle connections before it suspends a function instance.
+    const pool = (payload.db as { pool?: Parameters<typeof attachDatabasePool>[0] }).pool;
+    if (onVercel && pool) attachDatabasePool(pool);
+  },
   graphQL: { disable: true },
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
   telemetry: false,
