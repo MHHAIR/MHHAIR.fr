@@ -3,7 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountForm } from "@/components/AccountForm";
 import { loginUrl, LOGOUT_PATH } from "@/lib/auth0";
-import { formatPrice, getCurrentUser, payloadClient } from "@/lib/data";
+import { SpaceShell } from "@/components/eleve/SpaceShell";
+import { SubmitButton } from "@/components/eleve/SubmitButton";
+import { formatPrice, getCurrentUser, getEnrollments, payloadClient } from "@/lib/data";
+import { checkRefund, REFUND_MAX_PERCENT, refundSubject } from "@/lib/refund";
+import { requestRefund } from "./actions";
 
 export const metadata: Metadata = { title: "Mon compte", robots: { index: false } };
 
@@ -23,8 +27,23 @@ export default async function AccountPage() {
     overrideAccess: true,
   });
 
+  // The refund guarantee, checked for each paid order, and the requests already sent.
+  const [enrollments, requests] = await Promise.all([
+    getEnrollments(user.id),
+    payload.find({
+      collection: "messages",
+      where: { email: { equals: user.email }, subject: { like: "Demande de remboursement" } },
+      limit: 100,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  ]);
+  const requested = new Set(requests.docs.map((message) => message.subject));
+  const day = (date: Date) => date.toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+
   return (
-    <section className="shell max-w-4xl py-14 md:py-20">
+    <SpaceShell user={user}>
+     <div className="max-w-4xl">
       <p className="eyebrow">Mon compte</p>
       <h1 className="mt-3 text-4xl sm:text-5xl md:text-6xl">Mes informations</h1>
 
@@ -61,6 +80,38 @@ export default async function AccountPage() {
                   {" · "}
                   {STATUS[order.status] ?? order.status}
                 </p>
+                {(() => {
+                  const check = checkRefund(order, enrollments);
+                  if (order.status !== "paid") return null;
+                  if (requested.has(refundSubject(order.id))) {
+                    return (
+                      <p className="mt-3 text-sm text-muted">
+                        Demande de remboursement envoyée. Nous vous répondons par email.
+                      </p>
+                    );
+                  }
+                  if (check.reason === "progress") {
+                    return (
+                      <p className="mt-3 text-sm text-muted">
+                        Garantie « satisfait ou remboursé » non applicable : vous avez suivi {check.percent} % des
+                        leçons (limite : {REFUND_MAX_PERCENT} %).
+                      </p>
+                    );
+                  }
+                  if (!check.eligible) return null;
+                  return (
+                    <form action={requestRefund} className="mt-3">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <p className="text-sm text-muted">
+                        Satisfaite ou remboursée jusqu'au {day(check.deadline)}, tant que vous avez suivi moins de{" "}
+                        {REFUND_MAX_PERCENT} % des leçons.
+                      </p>
+                      <SubmitButton className="btn btn-ghost btn-sm mt-2" pendingLabel="Envoi de la demande…">
+                        Demander le remboursement
+                      </SubmitButton>
+                    </form>
+                  );
+                })()}
               </div>
               <p className="shrink-0 whitespace-nowrap font-medium">
                 <span className="sr-only">Montant : </span>
@@ -76,11 +127,13 @@ export default async function AccountPage() {
         </Link>
       )}
 
-      <div className="mt-14 border-t border-line pt-8">
+      {/* On large screens the sidebar already carries this link. */}
+      <div className="mt-14 border-t border-line pt-8 lg:hidden">
         <a href={LOGOUT_PATH} className="btn btn-ghost">
           Se déconnecter
         </a>
       </div>
-    </section>
+     </div>
+    </SpaceShell>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "./cart";
 
 type CartCourse = {
@@ -31,14 +31,34 @@ export function CartView({
   const [error, setError] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
 
-  const inCart = courses.filter((course) => items.includes(course.slug));
+  const [removed, setRemoved] = useState<string[]>([]);
+
+  // A course the account already has cannot be bought again: it leaves the cart, with a word
+  // saying why. (Typically added while signed out, then recognised once signed in.)
+  useEffect(() => {
+    const already = courses.filter((course) => course.owned && items.includes(course.slug));
+    if (!already.length) return;
+    for (const course of already) remove(course.slug);
+    setRemoved((previous) => [...new Set([...previous, ...already.map((course) => course.title)])]);
+  }, [courses, items, remove]);
+
+  const inCart = courses.filter((course) => items.includes(course.slug) && !course.owned);
   const bundle = inCart.find((course) => course.isBundle);
-  // A course already covered by the pack, or already bought, is listed but not charged.
+  // A course already covered by the pack of the same cart is listed but not charged.
   const lines = inCart.map((course) => {
-    const covered = Boolean(bundle && !course.isBundle && bundle.includes.includes(course.id));
-    const free = covered || (!course.isBundle && course.owned);
-    return { course, free, reason: covered ? "Déjà comprise dans le pack" : free ? "Vous avez déjà cette formation" : null };
+    const free = Boolean(bundle && !course.isBundle && bundle.includes.includes(course.id));
+    return { course, free, reason: free ? "Déjà comprise dans le pack" : null };
   });
+  const removedNotice = removed.length > 0 && (
+    <p role="status" className="mb-6 rounded-[var(--radius)] border border-line bg-surface p-4 text-left">
+      {removed.length > 1 ? "Retirées du panier" : "Retirée du panier"} : {removed.join(", ")}. Vous avez déjà{" "}
+      {removed.length > 1 ? "ces formations" : "cette formation"}, elle{removed.length > 1 ? "s sont" : " est"} dans{" "}
+      <Link href="/espace-eleve" className="font-medium underline underline-offset-2">
+        votre espace élève
+      </Link>
+      .
+    </p>
+  );
   const total = lines.reduce((sum, line) => sum + (line.free ? 0 : line.course.price), 0);
 
   async function checkout() {
@@ -74,6 +94,7 @@ export function CartView({
   if (!inCart.length) {
     return (
       <div className="card mt-10 p-10 text-center">
+        {removedNotice}
         <h2 className="text-2xl">Votre panier est vide</h2>
         <p className="mt-2 text-muted">Choisissez une formation pour commencer.</p>
         <Link href="/formations" className="btn btn-primary mt-6">
@@ -86,6 +107,7 @@ export function CartView({
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
       <div>
+        {removedNotice}
         {cancelled && (
           <p role="status" className="mb-6 rounded-[var(--radius)] border border-line bg-surface p-4">
             Le paiement a été annulé, rien n'a été débité. Votre panier est intact.
@@ -153,6 +175,12 @@ export function CartView({
           {error && (
             <p role="alert" className="field-error mt-3">
               {error}
+            </p>
+          )}
+          {!loggedIn && (
+            <p className="mt-4 text-sm">
+              Un compte est nécessaire pour acheter : vos formations y sont rattachées. Vous retrouverez votre panier
+              juste après la connexion.
             </p>
           )}
           <p className="mt-4 text-sm text-muted">

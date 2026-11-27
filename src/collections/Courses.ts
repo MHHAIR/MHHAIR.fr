@@ -236,7 +236,7 @@ export const Courses: CollectionConfig = {
                       label: "Lien de la vidéo",
                       admin: {
                         description:
-                          "Collez le lien YouTube (vidéo « non répertoriée »), Vimeo ou d'un fichier .mp4. Visible uniquement par les élèves inscrites.",
+                          "Collez le lien Vimeo, YouTube (vidéo « non répertoriée ») ou d'un fichier .mp4. Le lien n'est montré qu'aux élèves inscrites. Pour protéger vos vidéos, préférez Vimeo avec l'option « Masquer de Vimeo » et la restriction au domaine du site : un lien YouTube non répertorié peut être partagé par n'importe quelle élève.",
                       },
                       // Never exposed through the public API: pages read it server side after checking enrollment.
                       access: { read: isOwnerField },

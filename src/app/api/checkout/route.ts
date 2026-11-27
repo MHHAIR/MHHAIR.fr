@@ -75,7 +75,13 @@ export async function POST(request: Request) {
     orderId = order.id;
 
     const base = baseUrl();
+    // The Stripe account has Managed Payments on by default (Stripe as merchant of record, with an
+    // extra fee and a tax code required on every product). The academy sells in its own name, without
+    // VAT (art. 293 B du CGI), so each session opts out. Remove this line to use Managed Payments.
+    const standardCheckout = { managed_payments: { enabled: false } } as object;
+
     const session = await getStripe().checkout.sessions.create({
+      ...standardCheckout,
       mode: "payment",
       locale: "fr",
       customer_email: user.email,
@@ -89,6 +95,16 @@ export async function POST(request: Request) {
         },
       })),
       metadata: { orderId: String(order.id) },
+      // The payment page wears the colours of the site (Femme preset in src/lib/theme.ts).
+      // Stripe downloads the logo itself, so it is only sent when the site is reachable from outside.
+      branding_settings: {
+        display_name: "MHHair",
+        background_color: "#f8f1e7",
+        button_color: "#a8551f",
+        border_style: "pill",
+        font_family: "montserrat",
+        ...(base.startsWith("https://") ? { icon: { type: "url" as const, url: `${base}/images/logo-noir.png` } } : {}),
+      },
       success_url: `${base}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/panier?annule=1`,
     });

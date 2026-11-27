@@ -3,7 +3,7 @@ import { ContactForm } from "@/components/ContactForm";
 import Image from "next/image";
 import { getCurrentUser, getSiteConfig } from "@/lib/data";
 
-const PHOTO = "/images/contact.jpg";
+const PHOTO = "/images/contact-portrait.jpg";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -26,14 +26,15 @@ export default async function ContactPage() {
   return (
     // Same split as the home header: a photo over half the screen, edge to edge, with the
     // title and contact details on it; the form takes the other half.
-    <section className="grid lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-2">
+    // The photo column is narrower than half: a portrait in a wide column gets cropped hard.
+    <section className="grid lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[2fr_3fr]">
       <div className="on-inverse relative isolate flex min-h-[30rem] items-end overflow-hidden bg-inverse text-inverse-ink">
         <Image
           src={PHOTO}
           alt=""
           fill
           priority
-          sizes="(min-width: 1024px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 40vw, 100vw"
           className="unveil -z-20 object-cover object-top"
         />
         {/* Darkens only the lower part, where the text sits; the face at the top stays clear. */}

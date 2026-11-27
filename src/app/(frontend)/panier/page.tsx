@@ -14,16 +14,20 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
       <CartView
         cancelled={annule === "1"}
         loggedIn={Boolean(user)}
-        courses={courses.map((course) => ({
-          id: course.id,
-          slug: course.slug,
-          title: course.title,
-          short: course.short,
-          price: course.price,
-          isBundle: Boolean(course.isBundle),
-          includes: (course.includes ?? []).map((item) => (typeof item === "object" ? item.id : item)),
-          owned: owned.has(course.id),
-        }))}
+        courses={courses.map((course) => {
+          const includes = (course.includes ?? []).map((item) => (typeof item === "object" ? item.id : item));
+          return {
+            id: course.id,
+            slug: course.slug,
+            title: course.title,
+            short: course.short,
+            price: course.price,
+            isBundle: Boolean(course.isBundle),
+            includes,
+            // A pack counts as already bought once every course it contains is.
+            owned: course.isBundle ? includes.length > 0 && includes.every((id) => owned.has(id)) : owned.has(course.id),
+          };
+        })}
       />
     </section>
   );

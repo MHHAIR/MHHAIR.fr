@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { LessonVideo } from "@/components/eleve/LessonVideo";
 import { ProgressBar, progressLabel } from "@/components/eleve/ProgressBar";
 import { SubmitButton } from "@/components/eleve/SubmitButton";
 import { loginUrl } from "@/lib/auth0";
@@ -101,7 +102,9 @@ export default async function LessonPage({ params, searchParams }: Props) {
   const salesHref = `/formations/${course.slug}`;
 
   return (
-    <section className="shell grid gap-10 py-10 md:py-14 lg:grid-cols-[1.6fr_1fr]">
+    // Wider than the other pages: a lesson is watched, so the player takes the room a large screen
+    // offers while the programme keeps a fixed, readable width beside it.
+    <section className="mx-auto grid w-full max-w-[112rem] gap-8 px-5 py-8 md:px-8 md:py-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:gap-12 2xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:px-12">
       {/* min-w-0: without it a long title or the player could push the column wider than a phone screen. */}
       <div className="min-w-0">
         <nav aria-label="Fil d'Ariane" className="text-sm text-muted">
@@ -124,7 +127,7 @@ export default async function LessonPage({ params, searchParams }: Props) {
           </div>
         )}
 
-        <div className="mt-4 aspect-video overflow-hidden rounded-[var(--radius)] bg-inverse">
+        <div className="relative mt-3 aspect-video overflow-hidden rounded-[var(--radius)] bg-inverse">
           {embed ? (
             <iframe
               key={current.id}
@@ -137,61 +140,125 @@ export default async function LessonPage({ params, searchParams }: Props) {
               className="h-full w-full"
             />
           ) : videoUrl ? (
-            <video key={current.id} controls playsInline controlsList="nodownload" className="h-full w-full" src={videoUrl} />
+            <LessonVideo key={current.id} src={videoUrl} />
           ) : (
-            <div className="on-inverse flex h-full flex-col items-center justify-center p-6 text-center text-inverse-ink">
+            <div className="on-inverse relative flex h-full flex-col items-center justify-center p-6 text-center text-inverse-ink">
+              {/* A soft glow behind the message, so the empty player does not read as a broken video. */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--c-accent)_26%,transparent),transparent_62%)]"
+              />
+              <span
+                aria-hidden="true"
+                className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-inverse-ink/30 sm:h-16 sm:w-16"
+              >
+                <svg viewBox="0 0 24 24" className="ml-0.5 h-5 w-5 fill-current opacity-80 sm:h-6 sm:w-6">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
               {unlocked ? (
                 <>
-                  <p className="font-display text-xl sm:text-2xl">La vidéo de cette leçon arrive bientôt</p>
-                  <p className="mt-2 max-w-sm text-sm opacity-75">
+                  <p className="relative font-display text-xl sm:text-2xl 2xl:text-3xl">
+                    La vidéo de cette leçon arrive bientôt
+                  </p>
+                  <p className="relative mt-2 max-w-sm text-sm opacity-75 2xl:text-base">
                     Elle est en cours de mise en ligne. Les autres leçons restent accessibles dans le programme.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-display text-xl sm:text-2xl">Cette leçon est réservée aux élèves</p>
-                  <Link href={salesHref} className="btn btn-primary btn-sm mt-4 min-h-11">
+                  <p className="relative font-display text-xl sm:text-2xl 2xl:text-3xl">
+                    Cette leçon est réservée aux élèves
+                  </p>
+                  <Link href={salesHref} className="btn btn-primary btn-sm relative mt-4 min-h-11">
                     Voir la formation complète
                   </Link>
                 </>
               )}
             </div>
           )}
+          {/* The student's email printed over the picture: a recording that leaks names its source.
+              It lets clicks through, so the player's own controls keep working. */}
+          {videoUrl && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 select-none text-[11px] font-medium text-white/30 mix-blend-difference sm:text-xs"
+            >
+              <span className="absolute left-[6%] top-[12%]">{user.email}</span>
+              <span className="absolute right-[6%] top-[46%]">{user.email}</span>
+              <span className="absolute bottom-[18%] left-[30%]">{user.email}</span>
+            </div>
+          )}
         </div>
 
-        <p className="eyebrow mt-8">
-          Leçon {index + 1} sur {lessons.length}
-          {isDone && " · Terminée"}
-        </p>
-        <h1 className="mt-2 text-3xl [overflow-wrap:anywhere] md:text-4xl">{current.title}</h1>
-        {notes && <p className="mt-4 whitespace-pre-line text-muted [overflow-wrap:anywhere]">{notes}</p>}
+        {videoUrl && (
+          <p className="mt-3 text-xs text-muted">
+            Vidéo réservée à votre compte ({user.email}). Son enregistrement et son partage sont interdits.
+          </p>
+        )}
 
-        {access === "full" && (
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {enrollment && current.id && (
-              <form action={setLessonDone} className="flex">
-                <input type="hidden" name="courseId" value={course.id} />
-                <input type="hidden" name="lessonId" value={current.id} />
-                <input type="hidden" name="done" value={isDone ? "0" : "1"} />
-                <SubmitButton
-                  pendingLabel="Enregistrement…"
-                  className={`w-full sm:w-auto ${isDone ? "btn btn-ghost" : "btn btn-primary"}`}
-                >
-                  {isDone ? "Marquer comme non terminée" : next ? "Terminer et continuer" : "Marquer comme terminée"}
-                </SubmitButton>
-              </form>
+        {/* Title on the left, the one action of the page on the right once there is room for both. */}
+        <div className="mt-6 flex flex-col gap-5 md:mt-8 xl:flex-row xl:items-end xl:justify-between xl:gap-10">
+          <div className="min-w-0">
+            <p className="eyebrow">
+              Leçon {index + 1} sur {lessons.length}
+              {isDone && " · Terminée"}
+            </p>
+            <h1 className="mt-2 text-3xl [overflow-wrap:anywhere] md:text-4xl 2xl:text-5xl">{current.title}</h1>
+          </div>
+          {enrollment && current.id && (
+            <form action={setLessonDone} className="flex shrink-0">
+              <input type="hidden" name="courseId" value={course.id} />
+              <input type="hidden" name="lessonId" value={current.id} />
+              <input type="hidden" name="done" value={isDone ? "0" : "1"} />
+              <SubmitButton
+                pendingLabel="Enregistrement…"
+                className={`w-full sm:w-auto ${isDone ? "btn btn-ghost" : "btn btn-primary"}`}
+              >
+                {isDone ? "Marquer comme non terminée" : next ? "Terminer et continuer" : "Marquer comme terminée"}
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+
+        {notes && (
+          <div className="mt-6 max-w-3xl border-l-2 border-accent pl-5">
+            <h2 className="eyebrow">Notes de la leçon</h2>
+            <p className="mt-2 whitespace-pre-line text-muted [overflow-wrap:anywhere]">{notes}</p>
+          </div>
+        )}
+
+        {/* Previous on the left, next on the right, each with the title of the lesson it leads to. */}
+        {(previous?.id || next?.id) && (
+          <nav aria-label="Leçons voisines" className="mt-8 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+            {previous?.id ? (
+              <Link
+                href={lessonHref(previous.id)}
+                className="flex min-h-16 flex-col justify-center rounded-[var(--radius)] border border-line px-5 py-4 hover:border-ink"
+              >
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                  <span aria-hidden="true">← </span>Leçon précédente
+                </span>
+                <span className="mt-1 font-medium [overflow-wrap:anywhere]">{previous.title}</span>
+              </Link>
+            ) : (
+              <span className="hidden sm:block" />
             )}
             {next?.id && (
-              <Link href={lessonHref(next.id)} className={isDone || !enrollment ? "btn btn-dark" : "btn btn-ghost"}>
-                Leçon suivante
+              <Link
+                href={lessonHref(next.id)}
+                // Filled when moving on is the obvious next step; outlined while the lesson is still to finish.
+                className={`flex min-h-16 flex-col justify-center rounded-[var(--radius)] border px-5 py-4 sm:items-end sm:text-right ${
+                  isDone || !enrollment ? "border-ink bg-ink text-canvas hover:opacity-90" : "border-line hover:border-ink"
+                }`}
+              >
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] opacity-70">
+                  Leçon suivante<span aria-hidden="true"> →</span>
+                </span>
+                <span className="mt-1 font-medium [overflow-wrap:anywhere]">{next.title}</span>
               </Link>
             )}
-            {previous?.id && (
-              <Link href={lessonHref(previous.id)} className="btn btn-ghost">
-                Leçon précédente
-              </Link>
-            )}
-          </div>
+          </nav>
         )}
 
         {enrollment && lessons.length > 0 && doneCount === lessons.length && (
@@ -204,15 +271,17 @@ export default async function LessonPage({ params, searchParams }: Props) {
         )}
         {!enrollment && access === "full" && (
           <p className="mt-6 text-sm text-muted">
-            Vous voyez cette formation en tant qu'owner : la progression n'est pas enregistrée.
+            Vous voyez cette formation en tant que gérante : la progression n'est pas enregistrée.
           </p>
         )}
       </div>
 
       <aside aria-label="Programme de la formation" className="min-w-0">
-        <div className="card overflow-hidden lg:sticky lg:top-24">
-          <div className="border-b border-line p-5">
-            <h2 className="text-xl [overflow-wrap:anywhere]">{course.title}</h2>
+        {/* As tall as the screen allows: the list scrolls inside, the heading and progress stay in view. */}
+        <div className="card overflow-hidden lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-7.5rem)] lg:flex-col">
+          <div className="border-b border-line p-5 lg:shrink-0">
+            <p className="eyebrow">Programme</p>
+            <h2 className="mt-1.5 text-xl [overflow-wrap:anywhere]">{course.title}</h2>
             {enrollment ? (
               <>
                 <p className="mt-1 text-sm text-muted">{progressLabel(doneCount, lessons.length)}</p>
@@ -225,10 +294,17 @@ export default async function LessonPage({ params, searchParams }: Props) {
             )}
           </div>
           {/* Inner scrolling only on large screens, where the card is sticky; on a phone the page itself scrolls. */}
-          <div className="lg:max-h-[65vh] lg:overflow-y-auto">
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-color:color-mix(in_srgb,var(--c-ink)_25%,transparent)_transparent] lg:[scrollbar-width:thin]">
             {modules.map((module, moduleIndex) => (
               <div key={module.id ?? moduleIndex} className="border-b border-line last:border-b-0">
-                <h3 className="px-5 pt-4 font-sans text-sm font-semibold tracking-normal">{module.title}</h3>
+                <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
+                  <h3 className="font-sans text-sm font-semibold tracking-normal [overflow-wrap:anywhere]">
+                    {module.title}
+                  </h3>
+                  <span className="shrink-0 text-xs text-muted">
+                    {(module.lessons ?? []).length} leçon{(module.lessons ?? []).length > 1 ? "s" : ""}
+                  </span>
+                </div>
                 <ol className="p-2">
                   {(module.lessons ?? []).map((lesson, lessonIndex) => {
                     const active = lesson.id === current.id;
@@ -237,11 +313,15 @@ export default async function LessonPage({ params, searchParams }: Props) {
                       <>
                         <span
                           aria-hidden="true"
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] ${
-                            done ? "border-accent bg-accent text-accent-ink" : "border-line"
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold tabular-nums ${
+                            done
+                              ? "border-accent bg-accent text-accent-ink"
+                              : active
+                                ? "border-ink bg-ink text-canvas"
+                                : "border-line text-muted"
                           }`}
                         >
-                          {done ? "✓" : ""}
+                          {done ? "✓" : lessons.indexOf(lesson) + 1}
                         </span>
                         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                           {lesson.title}
@@ -259,14 +339,14 @@ export default async function LessonPage({ params, searchParams }: Props) {
                             href={lessonHref(lesson.id)}
                             aria-current={active ? "true" : undefined}
                             // py-3 keeps each row at least 44px tall for touch.
-                            className={`flex items-start gap-3 rounded-lg px-3 py-3 text-sm ${
-                              active ? "bg-canvas font-semibold" : "hover:bg-canvas"
+                            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                              active ? "bg-canvas font-semibold shadow-[inset_3px_0_0_var(--c-accent)]" : "hover:bg-canvas"
                             }`}
                           >
                             {row}
                           </Link>
                         ) : (
-                          <div className="flex items-start gap-3 px-3 py-3 text-sm text-muted">{row}</div>
+                          <div className="flex items-center gap-3 px-3 py-2.5 text-sm text-muted">{row}</div>
                         )}
                       </li>
                     );

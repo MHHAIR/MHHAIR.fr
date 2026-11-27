@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSiteConfig } from "@/lib/data";
+import { REFUND_DAYS, REFUND_MAX_PERCENT } from "@/lib/refund";
 
 export const metadata: Metadata = {
   title: "Informations légales",
@@ -101,8 +102,21 @@ export default async function LegalPage() {
           <h3>6. Garantie commerciale</h3>
           <p>
             Indépendamment de toute obligation légale, {name} offre une garantie « satisfait ou remboursé » :
-            remboursement intégral dans les 14 jours suivant l'achat si moins de 20 % des leçons de la formation
-            ont été suivies. La demande se fait par message depuis la page Contact.
+            remboursement intégral de la commande si les deux conditions suivantes sont réunies.
+          </p>
+          <ul>
+            <li>La demande est faite dans les {REFUND_DAYS} jours suivant la date du paiement.</li>
+            <li>
+              Moins de {REFUND_MAX_PERCENT} % des leçons ont été marquées comme terminées. Pour un pack ou une
+              commande de plusieurs formations, le calcul porte sur l'ensemble des leçons de la commande.
+            </li>
+          </ul>
+          <p>
+            La demande se fait depuis la page « Mon compte », sur la ligne de la commande concernée, ou par message
+            depuis la page Contact. Une commande est remboursée en entier : il n'y a pas de remboursement partiel
+            d'un pack. Le remboursement est effectué sur le moyen de paiement utilisé pour l'achat ; selon la
+            banque, il apparaît sur le compte sous 5 à 10 jours ouvrés. L'accès aux formations de la commande est
+            retiré au moment du remboursement.
           </p>
           <h3>7. Licence d'utilisation</h3>
           <p>
