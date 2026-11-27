@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+media/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.neon
+.claude/settings.local.json
+
+# Ancien site statique, gardé en local pour référence
+_legacy/

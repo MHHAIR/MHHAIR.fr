@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+/* Colours come from the theme chosen in the admin (see src/lib/theme.ts). */
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-inverse: var(--c-inverse);
+  --color-inverse-ink: var(--c-inverse-ink);
+  --color-line: color-mix(in srgb, var(--c-ink) 12%, transparent);
+  --color-line-inverse: color-mix(in srgb, var(--c-inverse-ink) 16%, transparent);
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --radius-theme: var(--radius);
+}
+
+:root {
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  /* Editorial exception: scroll reveals and photo zooms read better slightly slower than chrome. */
+  --motion-reveal: 600ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+  }
+  .on-inverse .eyebrow {
+    color: var(--c-accent-soft);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-150) var(--ease-out),
+      border-color var(--motion-150) var(--ease-out),
+      color var(--motion-150) var(--ease-out),
+      transform var(--motion-150) var(--ease-out),
+      opacity var(--motion-150) var(--ease-out);
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn[disabled],
+  .btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--c-accent);
+    color: var(--c-accent-ink);
+  }
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--c-accent) 86%, var(--c-ink));
+  }
+  .btn-dark {
+    background: var(--c-ink);
+    color: var(--c-canvas);
+  }
+  .btn-dark:hover {
+    background: color-mix(in srgb, var(--c-ink) 86%, var(--c-canvas));
+  }
+  .btn-ghost {
+    border-color: color-mix(in srgb, currentColor 28%, transparent);
+    color: inherit;
+  }
+  .btn-ghost:hover {
+    border-color: currentColor;
+  }
+  .btn-sm {
+    min-height: 2.5rem;
+    padding: 0.5rem 1.1rem;
+    font-size: 0.875rem;
+  }
+
+  .card {
+    background: var(--c-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius);
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: calc(var(--radius) * 0.6);
+    border: 1px solid color-mix(in srgb, var(--c-ink) 28%, transparent);
+    background: var(--c-canvas);
+    color: var(--c-ink);
+    font: inherit;
+    transition: border-color var(--motion-150) var(--ease-out);
+  }
+  .field:hover {
+    border-color: color-mix(in srgb, var(--c-ink) 50%, transparent);
+  }
+  .field[aria-invalid="true"] {
+    border-color: #b3261e;
+  }
+  .field-error {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: #b3261e;
+  }
+
+  /* Photo that zooms a little when its card is hovered. */
+  .zoom-frame {
+    overflow: hidden;
+  }
+  .zoom-frame img {
+    transition: transform var(--motion-reveal) var(--ease-out);
+  }
+  .zoom-hover:hover .zoom-frame img {
+    transform: scale(1.04);
+  }
+
+  .link-underline {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+    transition: background-size var(--motion-300) var(--ease-out);
+  }
+  .link-underline:hover {
+    background-size: 100% 1px;
+  }
+}
+
+/* Scroll reveal: elements start slightly lower and fade in once (see components/Reveal.tsx). */
+/* Scoped to .js (set by an inline script) so nothing stays hidden without JavaScript. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity var(--motion-reveal) var(--ease-out),
+    transform var(--motion-reveal) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero entrance, played once on load. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes unveil {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise var(--motion-reveal) var(--ease-out) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+.unveil {
+  animation: unveil 900ms var(--ease-out) both;
+}
+
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details .chevron {
+  transition: transform var(--motion-200) var(--ease-out);
+}
+details[open] .chevron {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal,
+  .rise,
+  .unveil {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .zoom-frame img,
+  .btn,
+  .link-underline,
+  details .chevron {
+    transition: none !important;
+  }
+}
