@@ -1,6 +1,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { s3Storage } from "@payloadcms/storage-s3";
 import { fr } from "payload/i18n/fr";
 import { buildConfig } from "payload";
 import sharp from "sharp";
@@ -15,9 +16,19 @@ import { SiteConfig, Theme } from "./globals/SiteConfig";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Clever Cloud injects POSTGRESQL_ADDON_URI and CELLAR_ADDON_*; DATABASE_URL wins when set.
+const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRESQL_ADDON_URI || "";
+const cellar = {
+  host: process.env.CELLAR_ADDON_HOST,
+  key: process.env.CELLAR_ADDON_KEY_ID,
+  secret: process.env.CELLAR_ADDON_KEY_SECRET,
+  bucket: process.env.CELLAR_BUCKET,
+};
+const cellarReady = Boolean(cellar.host && cellar.key && cellar.secret && cellar.bucket);
+
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || "",
-  serverURL: process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
+  // No serverURL: media URLs stay relative, which next/image accepts on any domain.
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
@@ -30,8 +41,35 @@ export default buildConfig({
   collections: [Courses, Enrollments, Users, Orders, Messages, Media],
   globals: [Home, SiteConfig, Theme],
   db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URL || "" },
+    // Small Clever Cloud plans allow very few connections: keep the pool well under the limit.
+    pool: { connectionString: databaseUrl, max: 3 },
+    // Clever Cloud ships extension tables and views in the public schema.
+    // Without this filter the dev schema push tries to drop them and fails.
+    extensions: ["postgis"],
+    tablesFilter: [
+      "!spatial_ref_sys",
+      "!geography_columns",
+      "!geometry_columns",
+      "!raster_columns",
+      "!raster_overviews",
+      "!pg_buffercache*",
+      "!pg_stat_statements*",
+    ],
   }),
+  plugins: [
+    // Images go to Cellar (S3-compatible) when it is configured, to the local media/ folder otherwise.
+    s3Storage({
+      enabled: cellarReady,
+      collections: { media: true },
+      bucket: cellar.bucket || "",
+      config: {
+        endpoint: `https://${cellar.host}`,
+        region: "us-east-1",
+        forcePathStyle: true,
+        credentials: { accessKeyId: cellar.key || "", secretAccessKey: cellar.secret || "" },
+      },
+    }),
+  ],
   sharp,
   graphQL: { disable: true },
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },

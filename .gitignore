@@ -16,3 +16,5 @@ next-env.d.ts
 
 # Ancien site statique, gardé en local pour référence
 _legacy/
+.vercel
+.env*
