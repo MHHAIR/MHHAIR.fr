@@ -6,6 +6,7 @@ import type { Course, Home } from "@/payload-types";
 import { AutoplayVideo } from "./AutoplayVideo";
 import { AddToCartButton } from "./cart";
 import { CourseCard } from "./CourseCard";
+import { GalleryCarousel, type GalleryImage } from "./GalleryCarousel";
 import { Photo } from "./Photo";
 import { Reveal } from "./Reveal";
 
@@ -252,7 +253,12 @@ function Valeurs({ block }: { block: BlockOf<"valeurs"> }) {
 }
 
 function Galerie({ block }: { block: BlockOf<"galerie"> }) {
-  const images = (block.images ?? []).filter((image) => typeof image === "object");
+  // Only what the carousel needs is handed to the browser, not the whole library record.
+  const images: GalleryImage[] = (block.images ?? []).flatMap((image) =>
+    typeof image === "object" && image.url
+      ? [{ id: image.id, url: image.url, alt: image.alt || "", width: image.width || 1200, height: image.height || 1600 }]
+      : [],
+  );
   if (!images.length) return null;
   return (
     <section className="py-16 md:py-24">
@@ -260,22 +266,7 @@ function Galerie({ block }: { block: BlockOf<"galerie"> }) {
         <SectionHeading title={block.title} subtitle={block.subtitle} eyebrow="Réalisations" />
       </div>
       <Reveal delay={100}>
-        <ul
-          className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 md:px-8 [scrollbar-width:thin]"
-          aria-label="Photos de réalisations, faites défiler horizontalement"
-          tabIndex={0}
-        >
-          {images.map((image, index) => (
-            <li
-              key={typeof image === "object" ? image.id : index}
-              className="zoom-hover relative aspect-[3/4] w-[70vw] shrink-0 snap-start sm:w-[42vw] lg:w-[23rem]"
-            >
-              <div className="zoom-frame relative h-full w-full rounded-[var(--radius)] bg-surface">
-                <Photo media={image} sizes="(min-width: 1024px) 370px, 70vw" />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <GalleryCarousel images={images} />
       </Reveal>
     </section>
   );

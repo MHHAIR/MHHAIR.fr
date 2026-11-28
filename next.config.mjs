@@ -8,6 +8,21 @@ const nextConfig = {
   },
   // Removes the "X-Powered-By: Next.js" header.
   poweredByHeader: false,
+  // Lets a second build run next to a dev server without sharing its folder.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
+  // The build has to fit in a small hosting instance (2 GB). By default Next compiles, type-checks
+  // and lints at the same time in several processes, and the admin makes that peak very high.
+  // Types and lint are checked before pushing (`npm run typecheck`), so the build skips them...
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
+  experimental: {
+    // ...compiles with less memory, a little slower...
+    webpackMemoryOptimizations: true,
+    // ...and uses one worker instead of one per processor core.
+    cpus: 1,
+    workerThreads: false,
+  },
   // The site has one address. A login started on www would come back from Auth0 on mhhair.fr
   // without its cookie and fail, so www is sent to the bare domain before anything else.
   async redirects() {
