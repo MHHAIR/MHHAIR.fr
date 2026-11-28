@@ -22,6 +22,8 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
             title: course.title,
             short: course.short,
             price: course.price,
+            // The cover shown next to the line, as on the course cards.
+            image: typeof course.image === "object" && course.image?.url ? course.image.url : null,
             isBundle: Boolean(course.isBundle),
             includes,
             // A pack counts as already bought once every course it contains is.

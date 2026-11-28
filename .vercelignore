@@ -7,3 +7,6 @@
 _legacy
 livrables
 *.jpeg
+
+# Test builds made in a separate folder (NEXT_DIST_DIR).
+.next-*

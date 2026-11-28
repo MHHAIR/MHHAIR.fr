@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCart } from "./cart";
@@ -10,6 +11,7 @@ type CartCourse = {
   title: string;
   short: string;
   price: number;
+  image: string | null;
   isBundle: boolean;
   includes: number[];
   owned: boolean;
@@ -115,9 +117,20 @@ export function CartView({
         )}
         <ul className="border-t border-line">
           {lines.map(({ course, free, reason }) => (
-            <li key={course.slug} className="flex items-start justify-between gap-6 border-b border-line py-6">
-              <div>
-                <h2 className="font-display text-2xl">
+            <li key={course.slug} className="flex items-start gap-4 border-b border-line py-6 sm:gap-6">
+              {/* The course cover, so the buyer recognises what she is paying for. */}
+              {course.image && (
+                <Link
+                  href={`/formations/${course.slug}`}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.6)] bg-inverse sm:w-40"
+                >
+                  <Image src={course.image} alt="" fill sizes="(min-width: 640px) 160px, 96px" className="object-cover object-[center_30%]" />
+                </Link>
+              )}
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl sm:text-2xl">
                   <Link href={`/formations/${course.slug}`} className="hover:text-accent">
                     {course.title}
                   </Link>
