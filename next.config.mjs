@@ -22,6 +22,16 @@ const nextConfig = {
     // ...and uses one worker instead of one per processor core.
     cpus: 1,
     workerThreads: false,
+    // ...compiles the server, then the browser code, each in a process that is closed afterwards...
+    webpackBuildWorker: true,
+    // ...and does not compress the server code, which no visitor downloads.
+    serverMinification: false,
+  },
+  // No build cache written to disk: preparing it doubled the memory peak (about 2 GB, measured,
+  // against 1 GB without), and the host starts every build from a fresh copy anyway.
+  webpack: (config, { dev }) => {
+    if (!dev) config.cache = Object.freeze({ type: "memory" });
+    return config;
   },
   // The site has one address. A login started on www would come back from Auth0 on mhhair.fr
   // without its cookie and fail, so www is sent to the bare domain before anything else.
