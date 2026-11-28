@@ -1,0 +1,122 @@
+/*
+ * MHHair look for the whole admin: the cream and caramel of the public site, its two typefaces
+ * and its rounded corners. Payload builds every surface from one neutral scale, so replacing
+ * that scale restyles lists, forms and the dashboard together, in light and in dark mode.
+ * The typefaces themselves are loaded by the layout next to this file.
+ */
+:root {
+  /* Neutral scale: from the site's cream (0) to its espresso (1000). */
+  --color-base-0: #fdf9f3;
+  --color-base-50: #f8f1e7;
+  --color-base-100: #efe3d3;
+  --color-base-150: #e6d8c5;
+  --color-base-200: #dccbb5;
+  --color-base-250: #cdbaa2;
+  --color-base-300: #bda88f;
+  --color-base-350: #ab967d;
+  --color-base-400: #98846d;
+  --color-base-450: #85735e;
+  --color-base-500: #736250;
+  --color-base-550: #625345;
+  --color-base-600: #53463a;
+  --color-base-650: #463b31;
+  --color-base-700: #3a3029;
+  --color-base-750: #2f2721;
+  --color-base-800: #261f1a;
+  --color-base-850: #1f1915;
+  --color-base-900: #1a1411;
+  --color-base-950: #15100d;
+  --color-base-1000: #0c0907;
+
+  --mh-accent: #a8551f;
+  --mh-accent-hover: #8f4618;
+  --mh-accent-ink: #ffffff;
+
+  --style-radius-s: 8px;
+  --style-radius-m: 10px;
+  --style-radius-l: 14px;
+}
+
+/* In dark mode the caramel is lightened so it stays readable on espresso. */
+html[data-theme="dark"] {
+  --mh-accent: #dd9558;
+  --mh-accent-hover: #e8a871;
+  --mh-accent-ink: #15100d;
+}
+
+/* Titles use the display typeface of the site. */
+h1,
+h2,
+h3,
+h4,
+.doc-header__title,
+.list-header h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Main buttons carry the accent colour, like "Voir les formations" on the site. */
+.btn--style-primary {
+  --bg-color: var(--mh-accent);
+  --color: var(--mh-accent-ink);
+  --hover-bg: var(--mh-accent-hover);
+  --hover-color: var(--mh-accent-ink);
+  background-color: var(--mh-accent);
+  color: var(--mh-accent-ink);
+}
+
+.btn--style-primary:hover,
+.btn--style-primary:focus-visible {
+  background-color: var(--mh-accent-hover);
+  color: var(--mh-accent-ink);
+}
+
+.btn {
+  border-radius: 999px;
+}
+
+/* Links and the current entry of the side menu. */
+.template-default a:not(.btn):not(.nav__link):not(.card__click):hover {
+  color: var(--mh-accent);
+}
+
+.nav__link.active,
+.nav__link[aria-current="page"] {
+  color: var(--mh-accent);
+  font-weight: 600;
+}
+
+/* Cards of the dashboard and of the collection lists. */
+.card {
+  border-radius: var(--style-radius-l);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.card:hover {
+  border-color: var(--mh-accent);
+}
+
+.card__title {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+}
+
+/* Keyboard focus is always visible, in the accent colour. */
+.template-default :focus-visible {
+  outline: 2px solid var(--mh-accent);
+  outline-offset: 2px;
+}
+
+/* Logo: the black version on cream, the white one on espresso. */
+.mh-brand--dark {
+  display: none;
+}
+
+html[data-theme="dark"] .mh-brand--light {
+  display: none;
+}
+
+html[data-theme="dark"] .mh-brand--dark {
+  display: inline;
+}

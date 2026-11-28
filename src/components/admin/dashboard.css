@@ -5,24 +5,39 @@
   color: var(--theme-text);
 }
 
-.mh-dash__title {
-  margin: 0 0 4px;
+/* Greeting on the left, shortcuts on the right; stacked on a phone. */
+.mh-dash__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 24px;
 }
 
-.mh-dash__lead {
-  margin: 0 0 20px;
+.mh-dash__date {
+  margin: 0 0 4px;
   color: var(--theme-elevation-650);
-  font-size: 15px;
+  font-size: 14px;
+}
+
+.mh-dash__date::first-letter {
+  text-transform: uppercase;
+}
+
+.mh-dash__title {
+  margin: 0;
 }
 
 .mh-dash__h3 {
-  margin: 28px 0 12px;
+  margin: 16px 0 8px;
   font-size: 18px;
 }
 
-/* Quick actions: full-width buttons on a phone, a wrapping row on larger screens. */
+/* Quick actions: full-width buttons on a phone, a row on larger screens. */
 .mh-dash__actions {
   display: grid;
+  flex: 1 1 100%;
   gap: 10px;
   grid-template-columns: 1fr;
   margin: 0;
@@ -32,7 +47,9 @@
 
 @media (min-width: 560px) {
   .mh-dash__actions {
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
   }
 }
 
@@ -40,9 +57,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 10px 16px;
+  min-height: 44px;
+  padding: 8px 16px;
   border: 1px solid var(--theme-elevation-200);
   border-radius: 8px;
   background: var(--theme-elevation-0);
@@ -59,20 +75,11 @@
   color: var(--theme-elevation-0);
 }
 
-.mh-dash__badge {
-  min-width: 24px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--theme-error-500);
-  color: #fff;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
 .mh-dash__stats {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  margin: 16px 0;
 }
 
 .mh-dash__stat {
@@ -83,10 +90,6 @@
   background: var(--theme-elevation-50);
   color: inherit;
   text-decoration: none;
-}
-
-.mh-dash__stat--alert {
-  border-color: var(--theme-error-500);
 }
 
 .mh-dash__stat-label,
@@ -106,7 +109,7 @@
 .mh-dash__panels {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
 }
 
 .mh-dash__panel {
@@ -133,6 +136,7 @@
 .mh-dash__row-main {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
   font-weight: 600;
@@ -140,13 +144,138 @@
 }
 
 .mh-dash__row-sub {
+  display: block;
   color: var(--theme-elevation-650);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.mh-dash__empty,
-.mh-dash__note {
+/* "À faire": a dot says how pressing the line is, the text says what it is. */
+.mh-dash__row--todo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+
+.mh-dash__dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--theme-elevation-300);
+}
+
+.mh-dash__dot--urgent {
+  background: var(--theme-error-500);
+}
+
+.mh-dash__pill {
+  padding: 2px 10px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 999px;
+  color: var(--theme-elevation-650);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mh-dash__pill--on {
+  border-color: var(--theme-success-500);
+  color: var(--theme-text);
+}
+
+/* Weekly sales: one bar per week, all on the same scale, the tallest one fills the height. */
+.mh-dash__chart {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 190px;
+  /* Room above the bars for the detail shown on hover. */
+  margin: 56px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mh-dash__week {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.mh-dash__plot {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.mh-dash__bar {
+  width: min(100%, 28px);
+  border-radius: 4px 4px 0 0;
+  background: var(--theme-elevation-400);
+}
+
+.mh-dash__bar--current,
+.mh-dash__week:hover .mh-dash__bar,
+.mh-dash__week:focus-visible .mh-dash__bar {
+  background: var(--theme-elevation-900);
+}
+
+.mh-dash__tick {
+  width: 100%;
+  height: 24px;
+  padding-top: 6px;
+  border-top: 1px solid var(--theme-elevation-200);
+  color: var(--theme-elevation-650);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Shown above the bar on hover or keyboard focus; always read by screen readers. */
+.mh-dash__tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 180px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--theme-elevation-900);
+  color: var(--theme-elevation-0);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mh-dash__week:first-child .mh-dash__tip {
+  left: 0;
+  transform: none;
+}
+
+.mh-dash__week:last-child .mh-dash__tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.mh-dash__week:hover .mh-dash__tip,
+.mh-dash__week:focus-visible .mh-dash__tip {
+  opacity: 1;
+}
+
+.mh-dash__empty {
   margin: 12px 0 0;
   color: var(--theme-elevation-650);
   font-size: 14px;
@@ -171,17 +300,8 @@
 .mh-dash__action:focus-visible,
 .mh-dash__stat:focus-visible,
 .mh-dash__row:focus-visible,
+.mh-dash__week:focus-visible,
 .mh-dash__more:focus-visible {
   outline: 2px solid var(--theme-success-500);
   outline-offset: 2px;
-}
-
-/* Read by screen readers only. */
-.mh-dash__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

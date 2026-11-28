@@ -64,4 +64,26 @@ Les couleurs ne sont jamais écrites dans les composants : tout passe par les to
 - Brancher un stockage d'images persistant (les images de l'admin sont écrites dans `media/`, ce qui ne tient pas sur un hébergement sans disque).
 - Créer les migrations Payload (`npm run payload migrate:create`) : en développement le schéma est poussé automatiquement, pas en production.
 
+## Déploiement sur Clever Cloud
+
+Application de type Node.js, zone Paris, instance XS au minimum (1 Go), avec une instance de build dédiée (S ou M) : la compilation de Next et Payload demande plus de mémoire que le site lui-même.
+
+Lier les add-ons PostgreSQL et Cellar à l'application : Clever Cloud fournit alors `POSTGRESQL_ADDON_URI` et `CELLAR_ADDON_*`, que le site lit directement.
+
+Variables à ajouter sur l'application :
+
+| Variable | Valeur |
+| --- | --- |
+| `CC_NODE_DEV_DEPENDENCIES` | `install` (Tailwind et TypeScript servent à la compilation) |
+| `CC_POST_BUILD_HOOK` | `npm run build` |
+| `PORT` | `8080` |
+| `NODE_ENV` | `production` |
+| `APP_BASE_URL` et `NEXT_PUBLIC_BASE_URL` | Adresse publique, ex. `https://mhhair.fr` |
+| `CELLAR_BUCKET` | `mhhaircellar` |
+| `PAYLOAD_SECRET`, `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_SECRET` | Mêmes valeurs que sur l'hébergement actuel |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Le secret du webhook change avec l'adresse du site |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `ALERT_EMAILS`, `OWNER_EMAILS` | Selon les besoins |
+
+Après le premier déploiement : ajouter la nouvelle adresse dans les URLs autorisées de l'application Auth0 (callback `/api/auth/callback`, logout, origine web) et créer le webhook Stripe sur `/api/stripe/webhook`.
+
 `_legacy/` contient l'ancien site statique, gardé pour référence.

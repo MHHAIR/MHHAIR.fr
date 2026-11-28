@@ -264,6 +264,13 @@ export default async function LessonPage({ params, searchParams }: Props) {
         {enrollment && lessons.length > 0 && doneCount === lessons.length && (
           <p className="mt-6 text-muted" role="status">
             Vous avez terminé toutes les leçons de cette formation. Vous pouvez les revoir quand vous voulez.{" "}
+            <Link
+              href={`/espace-eleve/${course.slug}/attestation`}
+              className="font-medium text-ink underline underline-offset-2"
+            >
+              Obtenir mon attestation de suivi
+            </Link>
+            {" · "}
             <Link href="/formations" className="font-medium text-ink underline underline-offset-2">
               Découvrir les autres formations
             </Link>

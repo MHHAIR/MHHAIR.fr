@@ -23,6 +23,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 // Clever Cloud injects POSTGRESQL_ADDON_URI and CELLAR_ADDON_*; DATABASE_URL wins when set.
 const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRESQL_ADDON_URI || "";
 const onVercel = Boolean(process.env.VERCEL);
+// The build runs several workers, each with its own pool, while the live site keeps its connections.
+const building = process.env.NEXT_PHASE === "phase-production-build";
 
 export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || "",
@@ -33,8 +35,14 @@ export default buildConfig({
     meta: { titleSuffix: " · MHHair" },
     // French day/month order in every list and date field.
     dateFormat: "dd/MM/yyyy HH:mm",
+    // The admin opens in the cream look of the site; the owner can still switch to dark in her account.
+    theme: "all",
     components: {
       beforeDashboard: ["@/components/admin/DashboardStats#DashboardStats"],
+      graphics: {
+        Icon: "@/components/admin/Brand#Icon",
+        Logo: "@/components/admin/Brand#Logo",
+      },
     },
   },
   // Emails go through Resend once RESEND_API_KEY is set; without it nothing is sent.
@@ -49,12 +57,17 @@ export default buildConfig({
   collections: [Courses, Enrollments, Users, Orders, Messages, Media],
   globals: [Home, SiteConfig, Theme],
   db: postgresAdapter({
-    // Small Clever Cloud plans allow very few connections. On Vercel every function instance
+    // Small Clever Cloud plans allow very few connections (5 here). On Vercel every function instance
     // has its own pool, so each one keeps a single connection and drops it quickly when idle.
+    // On Clever Cloud a deployment starts the new instance before stopping the old one: 2 + 2 stays under the limit.
     pool: {
       connectionString: databaseUrl,
-      max: onVercel ? 1 : 3,
-      idleTimeoutMillis: onVercel ? 5000 : 10000,
+      max: onVercel || building ? 1 : 2,
+      idleTimeoutMillis: onVercel || building ? 5000 : 10000,
+      // The database itself closes a connection left idle for 30 seconds. A Vercel build or a
+      // suspended function cannot run the timer above, and used to hold its connection for
+      // minutes after it stopped: two builds in a row took 4 of the 5 and the site went down.
+      options: "-c idle_session_timeout=30000",
     },
     // Clever Cloud ships extension tables and views in the public schema.
     // Without this filter the dev schema push tries to drop them and fails.
