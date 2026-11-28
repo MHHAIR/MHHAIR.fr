@@ -8,6 +8,18 @@ const nextConfig = {
   },
   // Removes the "X-Powered-By: Next.js" header.
   poweredByHeader: false,
+  // The site has one address. A login started on www would come back from Auth0 on mhhair.fr
+  // without its cookie and fail, so www is sent to the bare domain before anything else.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.mhhair.fr" }],
+        destination: "https://mhhair.fr/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

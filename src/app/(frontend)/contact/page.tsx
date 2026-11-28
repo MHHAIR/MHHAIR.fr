@@ -4,7 +4,7 @@ import Image from "next/image";
 import { getCurrentUser, getSiteConfig } from "@/lib/data";
 import { pageMeta } from "@/lib/seo";
 
-const PHOTO = "/images/galerie/femme-trio-profils.jpg";
+const PHOTO = "/images/contact-portrait.jpg";
 
 export const metadata: Metadata = pageMeta({
   title: "Contact",
@@ -32,19 +32,17 @@ export default async function ContactPage() {
     // The photo column is narrower than half: a portrait in a wide column gets cropped hard.
     <section className="grid lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[2fr_3fr]">
       <div className="on-inverse relative isolate flex min-h-[30rem] items-end overflow-hidden bg-inverse text-inverse-ink">
-        {/* The top third of this photo is empty backdrop. The frame is taller than the column and
-            hangs from its bottom, so that part is cut off and the three faces sit above the text. */}
-        <div className="absolute inset-x-0 bottom-0 -z-20 h-[120%]">
-          <Image
-            src={PHOTO}
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 1024px) 50vw, 125vw"
-            className="unveil object-cover"
-          />
-        </div>
-        {/* Darkens only the lower part, where the text sits; the faces at the top stay clear. */}
+        {/* The trainer's portrait: her face is in the upper part, so the photo is anchored to the top
+            and the text below covers only her jacket. */}
+        <Image
+          src={PHOTO}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          className="unveil -z-20 object-cover object-top"
+        />
+        {/* Darkens only the lower part, where the text sits; the face at the top stays clear. */}
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-inverse from-25% via-inverse/60 via-45% to-transparent to-65%" />
         <div className="w-full px-5 py-10 md:px-8 md:py-14 lg:px-14 xl:px-20">
           <p className="eyebrow rise">Contact</p>
