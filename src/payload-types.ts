@@ -336,6 +336,10 @@ export interface Enrollment {
    * Rempli automatiquement quand l'accès vient d'un achat.
    */
   order?: (number | null) | Order;
+  /**
+   * Rempli tout seul la première fois que l'élève ouvre une leçon du deuxième chapitre. À partir de cette date, la garantie « satisfait ou remboursé » ne s'applique plus à sa commande.
+   */
+  secondSectionAt?: string | null;
   completedLessons?:
     | {
         [k: string]: unknown;
@@ -597,6 +601,7 @@ export interface EnrollmentsSelect<T extends boolean = true> {
   course?: T;
   source?: T;
   order?: T;
+  secondSectionAt?: T;
   completedLessons?: T;
   updatedAt?: T;
   createdAt?: T;

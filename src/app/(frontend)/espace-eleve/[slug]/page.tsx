@@ -6,6 +6,7 @@ import { ProgressBar, progressLabel } from "@/components/eleve/ProgressBar";
 import { SubmitButton } from "@/components/eleve/SubmitButton";
 import { loginUrl } from "@/lib/auth0";
 import { completedOf, getCurrentUser, payloadClient, relationId } from "@/lib/data";
+import { chapterOf, lastOpenChapter } from "@/lib/progress";
 import { setLessonDone } from "../actions";
 
 export const metadata: Metadata = { title: "Ma formation", robots: { index: false } };
@@ -62,17 +63,27 @@ export default async function LessonPage({ params, searchParams }: Props) {
     const hasPreview = course.published === true && lessons.some((lesson) => lesson.freePreview);
     if (!hasPreview) redirect(`/formations/${slug}`);
   }
-  /** The single gate for video links and notes: every read of them below goes through it. */
-  const canWatch = (lesson: (typeof lessons)[number]) => access === "full" || lesson.freePreview === true;
-
   const completed = new Set(enrollment ? completedOf(enrollment) : []);
+
+  // A student opens the chapters one after the other: each one unlocks when the lessons of the
+  // chapters before it are finished. The owner, who checks her own courses, sees everything.
+  const student = Boolean(enrollment) && user.role !== "owner";
+  const openChapter = student ? lastOpenChapter(modules, completed) : modules.length - 1;
+  const chapterIndex = (lesson: (typeof lessons)[number]) => (lesson.id ? chapterOf(modules, lesson.id) : -1);
+  const isLocked = (lesson: (typeof lessons)[number]) => student && chapterIndex(lesson) > openChapter;
+
+  /** The single gate for video links and notes: every read of them below goes through it. */
+  const canWatch = (lesson: (typeof lessons)[number]) =>
+    access === "full" ? !isLocked(lesson) : lesson.freePreview === true;
+
   const requested = lecon ? lessons.find((lesson) => lesson.id === lecon) : undefined;
+  /** Where the student left off: the first lesson not yet finished. It is always in an open chapter. */
+  const resume = lessons.find((lesson) => lesson.id && !completed.has(lesson.id)) ?? lessons[0];
   const current =
     requested ??
     (access === "preview"
       ? lessons.find((lesson) => lesson.freePreview)
-      : // Resume where the student left off: the first lesson not yet finished.
-        (lessons.find((lesson) => lesson.id && !completed.has(lesson.id)) ?? lessons[0]));
+      : resume);
 
   if (!current) {
     return (
@@ -95,6 +106,22 @@ export default async function LessonPage({ params, searchParams }: Props) {
   const isDone = Boolean(current.id && completed.has(current.id));
   const doneCount = lessons.filter((lesson) => lesson.id && completed.has(lesson.id)).length;
   const unlocked = canWatch(current);
+  /** A lesson of a chapter the student has not reached yet: no video, no notes, nothing to tick. */
+  const locked = isLocked(current);
+  const nextLocked = next ? isLocked(next) : false;
+
+  // The refund guarantee ends when the second chapter is started: keep the date of that first visit.
+  if (student && enrollment && !enrollment.secondSectionAt && !locked && chapterIndex(current) >= 1) {
+    await payload
+      .update({
+        collection: "enrollments",
+        id: enrollment.id,
+        data: { secondSectionAt: new Date().toISOString() },
+        overrideAccess: true,
+      })
+      .catch((error: unknown) => payload.logger.error({ err: error }, "second chapter date"));
+  }
+
   const videoUrl = unlocked ? current.videoUrl : null;
   const notes = unlocked ? current.notes : null;
   const embed = videoUrl ? embedUrl(videoUrl) : null;
@@ -170,7 +197,21 @@ export default async function LessonPage({ params, searchParams }: Props) {
                   <path d="M8 5v14l11-7z" />
                 </svg>
               </span>
-              {unlocked ? (
+              {locked ? (
+                <>
+                  <p className="relative font-display text-xl sm:text-2xl 2xl:text-3xl">
+                    Ce chapitre n'est pas encore ouvert
+                  </p>
+                  <p className="relative mt-2 max-w-sm text-sm opacity-75 2xl:text-base">
+                    Il s'ouvre dès que toutes les leçons du chapitre précédent sont terminées.
+                  </p>
+                  {resume?.id && (
+                    <Link href={lessonHref(resume.id)} className="btn btn-primary btn-sm relative mt-4 min-h-11">
+                      Reprendre où j'en suis
+                    </Link>
+                  )}
+                </>
+              ) : unlocked ? (
                 <>
                   <p className="relative font-display text-xl sm:text-2xl 2xl:text-3xl">
                     La vidéo de cette leçon arrive bientôt
@@ -220,7 +261,7 @@ export default async function LessonPage({ params, searchParams }: Props) {
             </p>
             <h1 className="mt-2 text-3xl [overflow-wrap:anywhere] md:text-4xl 2xl:text-5xl">{current.title}</h1>
           </div>
-          {enrollment && current.id && (
+          {enrollment && current.id && !locked && (
             <form action={setLessonDone} className="flex shrink-0">
               <input type="hidden" name="courseId" value={course.id} />
               <input type="hidden" name="lessonId" value={current.id} />
@@ -229,7 +270,7 @@ export default async function LessonPage({ params, searchParams }: Props) {
                 pendingLabel="Enregistrement…"
                 className={`w-full sm:w-auto ${isDone ? "btn btn-ghost" : "btn btn-primary"}`}
               >
-                {isDone ? "Marquer comme non terminée" : next ? "Terminer et continuer" : "Marquer comme terminée"}
+                {isDone ? "Marquer comme non terminée" : next && !nextLocked ? "Terminer et continuer" : "Marquer comme terminée"}
               </SubmitButton>
             </form>
           )}
@@ -258,7 +299,14 @@ export default async function LessonPage({ params, searchParams }: Props) {
             ) : (
               <span className="hidden sm:block" />
             )}
-            {next?.id && (
+            {next?.id && nextLocked && (
+              // The next lesson starts a chapter that is still closed: say what opens it instead of a dead link.
+              <div className="flex min-h-16 flex-col justify-center rounded-[var(--radius)] border border-dashed border-line px-5 py-4 text-muted sm:items-end sm:text-right">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em]">Chapitre suivant verrouillé</span>
+                <span className="mt-1 text-sm">Terminez toutes les leçons de ce chapitre pour l'ouvrir.</span>
+              </div>
+            )}
+            {next?.id && !nextLocked && (
               <Link
                 href={lessonHref(next.id)}
                 // Filled when moving on is the obvious next step; outlined while the lesson is still to finish.
@@ -347,7 +395,9 @@ export default async function LessonPage({ params, searchParams }: Props) {
                     {module.title}
                   </h3>
                   <span className="shrink-0 text-xs text-muted">
-                    {(module.lessons ?? []).length} leçon{(module.lessons ?? []).length > 1 ? "s" : ""}
+                    {student && moduleIndex > openChapter
+                      ? "Verrouillé"
+                      : `${(module.lessons ?? []).length} leçon${(module.lessons ?? []).length > 1 ? "s" : ""}`}
                   </span>
                 </div>
                 <ol className="p-2">

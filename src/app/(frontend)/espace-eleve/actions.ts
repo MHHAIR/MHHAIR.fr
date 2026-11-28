@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { completedOf, getCurrentUser, payloadClient } from "@/lib/data";
+import { chapterOf, lastOpenChapter } from "@/lib/progress";
 
 /**
  * Marks a lesson as done (or not done) for the signed-in student.
@@ -45,7 +46,15 @@ export async function setLessonDone(formData: FormData) {
   const index = lessonIds.indexOf(lessonId);
   if (index === -1) return;
 
+  const modules = course.modules ?? [];
   const completed = new Set(completedOf(enrollment));
+  // Chapters open one after the other (see the lesson page). The same rule is applied here, so a
+  // form sent by hand cannot tick a lesson of a chapter that is still closed. The owner is exempt.
+  const student = user.role !== "owner";
+  if (student && chapterOf(modules, lessonId) > lastOpenChapter(modules, completed)) {
+    redirect(`/espace-eleve/${course.slug}`);
+  }
+
   if (done !== completed.has(lessonId)) {
     if (done) completed.add(lessonId);
     else completed.delete(lessonId);
@@ -60,6 +69,12 @@ export async function setLessonDone(formData: FormData) {
   }
 
   // Finishing a lesson moves on to the following one; otherwise the student stays where she is.
-  const target = done ? (lessonIds[index + 1] ?? lessonId) : lessonId;
+  // When the following lesson starts a chapter that is still closed (other lessons of the current
+  // chapter remain), she is sent to the first lesson left to finish instead.
+  const following = lessonIds[index + 1];
+  const followingOpen =
+    following !== undefined && (!student || chapterOf(modules, following) <= lastOpenChapter(modules, completed));
+  const firstLeft = lessonIds.find((id) => !completed.has(id));
+  const target = !done ? lessonId : followingOpen ? following : (firstLeft ?? lessonId);
   redirect(`/espace-eleve/${course.slug}?lecon=${encodeURIComponent(target)}`);
 }

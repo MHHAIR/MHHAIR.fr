@@ -60,6 +60,19 @@ export const Enrollments: CollectionConfig = {
       access: { create: nobodyField, update: nobodyField },
     },
     {
+      name: "secondSectionAt",
+      type: "date",
+      label: "Deuxième chapitre ouvert le",
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+        description:
+          "Rempli tout seul la première fois que l'élève ouvre une leçon du deuxième chapitre. À partir de cette date, la garantie « satisfait ou remboursé » ne s'applique plus à sa commande.",
+      },
+      // Written by the lesson page only: it is the proof used to refuse a refund.
+      access: { create: nobodyField, update: nobodyField },
+    },
+    {
       name: "completedLessons",
       type: "json",
       label: "Leçons terminées",

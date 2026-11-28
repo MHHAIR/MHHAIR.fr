@@ -270,7 +270,7 @@ await payload.updateGlobal({
           {
             question: "Et si la formation ne me convient pas ?",
             answer:
-              "Vous êtes remboursée intégralement dans les 14 jours suivant l'achat si vous avez suivi moins de 20 % des leçons. Il suffit de nous écrire depuis la page Contact.",
+              "Vous êtes remboursée intégralement dans les 14 jours suivant l'achat tant que vous n'avez pas commencé le deuxième chapitre. La demande se fait en un clic depuis « Mon compte ».",
           },
           {
             question: "Ces formations donnent-elles droit au CPF ou à un diplôme d'État ?",

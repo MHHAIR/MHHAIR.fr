@@ -57,6 +57,8 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Browsers that came once keep using https for a year, even if someone types http.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];

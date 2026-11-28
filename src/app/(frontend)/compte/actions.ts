@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { formatPrice, getCurrentUser, getEnrollments, payloadClient, relationId } from "@/lib/data";
-import { checkRefund, REFUND_DAYS, REFUND_MAX_PERCENT, refundSubject } from "@/lib/refund";
+import { checkRefund, REFUND_DAYS, refundSubject } from "@/lib/refund";
 
 /**
  * Sends a refund request to the owner for an order that meets the guarantee.
@@ -54,9 +54,8 @@ export async function requestRefund(formData: FormData) {
           `Commande n°${order.id} : ${titles}`,
           `Montant : ${formatPrice(order.total)}`,
           `Payée le ${paidOn}`,
-          `Leçons suivies : ${check.percent} %`,
           ``,
-          `Les conditions de la garantie sont remplies (moins de ${REFUND_DAYS} jours, moins de ${REFUND_MAX_PERCENT} % des leçons suivies).`,
+          `Les conditions de la garantie sont remplies (moins de ${REFUND_DAYS} jours, deuxième chapitre non commencé).`,
           ``,
           `Pour rembourser : ouvrez le paiement dans Stripe${order.stripePaymentIntentId ? ` (référence ${order.stripePaymentIntentId})` : ""}, puis « Rembourser ». L'accès à la formation est retiré automatiquement.`,
         ].join("\n"),

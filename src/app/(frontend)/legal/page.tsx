@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { getSiteConfig } from "@/lib/data";
-import { REFUND_DAYS, REFUND_MAX_PERCENT } from "@/lib/refund";
+import { REFUND_DAYS } from "@/lib/refund";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
@@ -109,8 +109,7 @@ export default async function LegalPage() {
           <ul>
             <li>La demande est faite dans les {REFUND_DAYS} jours suivant la date du paiement.</li>
             <li>
-              Moins de {REFUND_MAX_PERCENT} % des leçons ont été marquées comme terminées. Pour un pack ou une
-              commande de plusieurs formations, le calcul porte sur l'ensemble des leçons de la commande.
+              Le deuxième chapitre n'a été commencé dans aucune des formations de la commande. Un chapitre est commencé dès qu'une de ses leçons a été ouverte. Les chapitres s'ouvrent l'un après l'autre : le deuxième n'est accessible qu'une fois toutes les leçons du premier terminées.
             </li>
           </ul>
           <p>

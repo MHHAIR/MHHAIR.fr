@@ -13,6 +13,33 @@ export function GalleryCarousel({ images }: { images: GalleryImage[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const strip = useRef<HTMLUListElement>(null);
+  // Mouse drag: the strip is grabbed and pulled left or right. Touch screens already scroll natively.
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const [grabbing, setGrabbing] = useState(false);
+
+  function onPointerDown(event: React.PointerEvent<HTMLUListElement>) {
+    if (event.pointerType !== "mouse" || event.button !== 0 || !strip.current) return;
+    drag.current = { x: event.clientX, left: strip.current.scrollLeft, moved: false };
+  }
+  function onPointerMove(event: React.PointerEvent<HTMLUListElement>) {
+    const state = drag.current;
+    if (!state || !strip.current) return;
+    const distance = event.clientX - state.x;
+    // A few pixels of tolerance, so a click with a slightly shaky hand still opens the photo.
+    if (!state.moved && Math.abs(distance) < 6) return;
+    if (!state.moved) {
+      state.moved = true;
+      strip.current.setPointerCapture(event.pointerId);
+      setGrabbing(true);
+    }
+    strip.current.scrollLeft = state.left - distance;
+  }
+  function onPointerEnd() {
+    if (drag.current?.moved) setGrabbing(false);
+    // Kept until the click that follows the release, which must not open a photo.
+    setTimeout(() => (drag.current = null), 0);
+  }
 
   const move = useCallback(
     (step: number) => setOpen((current) => (current === null ? current : (current + step + images.length) % images.length)),
@@ -44,7 +71,14 @@ export function GalleryCarousel({ images }: { images: GalleryImage[] }) {
   return (
     <>
       <ul
-        className="mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 md:px-8 [scrollbar-width:thin]"
+        ref={strip}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onDragStart={(event) => event.preventDefault()}
+        // The snap is released while the strip is held, otherwise it fights the hand.
+        className={`mt-12 flex gap-4 overflow-x-auto px-5 pb-4 select-none md:px-8 [scrollbar-width:thin] ${grabbing ? "cursor-grabbing" : "cursor-grab snap-x snap-mandatory"}`}
         aria-label="Photos de réalisations, faites défiler horizontalement"
       >
         {images.map((image, index) => (
@@ -52,13 +86,14 @@ export function GalleryCarousel({ images }: { images: GalleryImage[] }) {
             <button
               type="button"
               onClick={(event) => {
+                if (drag.current?.moved) return;
                 opener.current = event.currentTarget;
                 setOpen(index);
               }}
               aria-label={`Agrandir la photo : ${image.alt}`}
-              className="zoom-frame relative block h-full w-full cursor-zoom-in rounded-[var(--radius)] bg-surface"
+              className={`zoom-frame relative block h-full w-full rounded-[var(--radius)] bg-surface ${grabbing ? "cursor-grabbing" : "cursor-zoom-in"}`}
             >
-              <Image src={image.url} alt={image.alt} fill sizes="(min-width: 1024px) 370px, 70vw" className="object-cover" />
+              <Image src={image.url} alt={image.alt} fill sizes="(min-width: 1024px) 370px, 70vw" draggable={false} className="object-cover" />
             </button>
           </li>
         ))}

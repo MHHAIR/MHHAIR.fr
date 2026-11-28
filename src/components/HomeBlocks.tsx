@@ -97,15 +97,21 @@ function Hero({ block }: { block: BlockOf<"hero"> }) {
 }
 
 function Formations({ block, context }: { block: BlockOf<"formations">; context: Context }) {
-  const courses = context.courses.filter((course) => !course.isBundle);
+  // The pack is listed with the courses, as on the catalogue page: an even number of cards fills the rows.
+  const courses = context.courses;
   if (!courses.length) return null;
+  const isOwned = (course: (typeof courses)[number]) => {
+    if (!course.isBundle) return context.owned.has(course.id);
+    const ids = (course.includes ?? []).map((item) => (typeof item === "object" ? item.id : item));
+    return ids.length > 0 && ids.every((id) => context.owned.has(id));
+  };
   return (
     <section id="formations" className="shell py-16 md:py-24">
       <SectionHeading title={block.title} subtitle={block.subtitle} eyebrow="Les formations" />
-      <div className={`mt-12 grid gap-6 md:grid-cols-2 ${courses.length >= 3 ? "xl:grid-cols-3" : ""}`}>
+      <div className={`mt-12 grid gap-6 md:grid-cols-2 ${courses.length % 3 === 0 ? "xl:grid-cols-3" : ""}`}>
         {courses.map((course, index) => (
-          <Reveal key={course.id} delay={index * 100}>
-            <CourseCard course={course} owned={context.owned.has(course.id)} />
+          <Reveal key={course.id} delay={(index % 2) * 100}>
+            <CourseCard course={course} owned={isOwned(course)} />
           </Reveal>
         ))}
       </div>

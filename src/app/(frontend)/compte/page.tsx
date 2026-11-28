@@ -6,7 +6,7 @@ import { loginUrl, LOGOUT_PATH } from "@/lib/auth0";
 import { SpaceShell } from "@/components/eleve/SpaceShell";
 import { SubmitButton } from "@/components/eleve/SubmitButton";
 import { formatPrice, getCurrentUser, getEnrollments, payloadClient } from "@/lib/data";
-import { checkRefund, REFUND_MAX_PERCENT, refundSubject } from "@/lib/refund";
+import { checkRefund, refundSubject } from "@/lib/refund";
 import { requestRefund } from "./actions";
 
 export const metadata: Metadata = { title: "Mon compte", robots: { index: false } };
@@ -93,8 +93,7 @@ export default async function AccountPage() {
                   if (check.reason === "progress") {
                     return (
                       <p className="mt-3 text-sm text-muted">
-                        Garantie « satisfait ou remboursé » non applicable : vous avez suivi {check.percent} % des
-                        leçons (limite : {REFUND_MAX_PERCENT} %).
+                        Garantie « satisfait ou remboursé » non applicable : vous avez commencé le deuxième chapitre d'une formation de cette commande.
                       </p>
                     );
                   }
@@ -103,8 +102,7 @@ export default async function AccountPage() {
                     <form action={requestRefund} className="mt-3">
                       <input type="hidden" name="orderId" value={order.id} />
                       <p className="text-sm text-muted">
-                        Satisfaite ou remboursée jusqu'au {day(check.deadline)}, tant que vous avez suivi moins de{" "}
-                        {REFUND_MAX_PERCENT} % des leçons.
+                        Satisfaite ou remboursée jusqu'au {day(check.deadline)}, tant que vous n'avez pas commencé le deuxième chapitre d'une formation.
                       </p>
                       <SubmitButton className="btn btn-ghost btn-sm mt-2" pendingLabel="Envoi de la demande…">
                         Demander le remboursement
