@@ -197,6 +197,20 @@ export const Courses: CollectionConfig = {
               filterOptions: { isBundle: { not_equals: true } },
             },
             {
+              name: "documents",
+              type: "upload",
+              relationTo: "documents",
+              hasMany: true,
+              label: "Documents à télécharger (bonus)",
+              admin: {
+                condition: (data) => !data?.isBundle,
+                description:
+                  "Fiches PDF, modèles, checklists. Les élèves inscrites les trouvent sous la vidéo de chaque leçon. Pour un pack, ajoutez les documents à chacune de ses formations.",
+              },
+              // Paid content, like the videos: never listed by the public API.
+              access: { read: isOwnerField },
+            },
+            {
               name: "modules",
               type: "array",
               label: "Programme",

@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     courses: Course;
+    documents: Document;
     enrollments: Enrollment;
     users: User;
     orders: Order;
@@ -81,6 +82,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     courses: CoursesSelect<false> | CoursesSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
@@ -204,6 +206,10 @@ export interface Course {
   isBundle?: boolean | null;
   includes?: (number | Course)[] | null;
   /**
+   * Fiches PDF, modèles, checklists. Les élèves inscrites les trouvent sous la vidéo de chaque leçon. Pour un pack, ajoutez les documents à chacune de ses formations.
+   */
+  documents?: (number | Document)[] | null;
+  /**
    * Un module est un chapitre. Glissez les modules et les leçons pour changer leur ordre.
    */
   modules?:
@@ -279,6 +285,32 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * Les fichiers remis aux élèves : fiches PDF, modèles Excel, checklists. Déposez le fichier ici, puis ajoutez-le à une formation dans l'onglet « Leçons et vidéos ». Seules les élèves inscrites à cette formation peuvent le télécharger.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  /**
+   * Ex. « Fiche mémo : quantités de mèches ».
+   */
+  title: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * Un accès ouvre une formation à une élève. Il se crée tout seul quand elle paie. Pour offrir une formation : « Créer », choisissez l'élève et la formation, puis enregistrez. Pour retirer une formation à une élève, supprimez son accès.
@@ -420,6 +452,10 @@ export interface PayloadLockedDocument {
         value: number | Course;
       } | null)
     | ({
+        relationTo: 'documents';
+        value: number | Document;
+      } | null)
+    | ({
         relationTo: 'enrollments';
         value: number | Enrollment;
       } | null)
@@ -512,6 +548,7 @@ export interface CoursesSelect<T extends boolean = true> {
       };
   isBundle?: T;
   includes?: T;
+  documents?: T;
   modules?:
     | T
     | {
@@ -530,6 +567,26 @@ export interface CoursesSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

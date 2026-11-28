@@ -8,6 +8,7 @@ import { fr } from "payload/i18n/fr";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 import { Courses } from "./collections/Courses";
+import { Documents, DOCUMENTS_PREFIX } from "./collections/Documents";
 import { Enrollments } from "./collections/Enrollments";
 import { Media } from "./collections/Media";
 import { Messages } from "./collections/Messages";
@@ -54,7 +55,7 @@ export default buildConfig({
       })
     : undefined,
   i18n: { supportedLanguages: { fr }, fallbackLanguage: "fr" },
-  collections: [Courses, Enrollments, Users, Orders, Messages, Media],
+  collections: [Courses, Documents, Enrollments, Users, Orders, Messages, Media],
   globals: [Home, SiteConfig, Theme],
   db: postgresAdapter({
     // Small Clever Cloud plans allow very few connections (5 here). On Vercel every function instance
@@ -92,6 +93,8 @@ export default buildConfig({
           generateFileURL: ({ filename, prefix }) =>
             [MEDIA_FILE_PATH, prefix, encodeURIComponent(filename)].filter(Boolean).join("/"),
         },
+        // Paid files live in their own folder and keep Payload's access-checked address.
+        documents: { prefix: DOCUMENTS_PREFIX },
       },
       bucket: cellar.bucket || "",
       config: cellarClientConfig,

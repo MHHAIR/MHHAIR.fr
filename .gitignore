@@ -34,3 +34,6 @@ livrables/
 
 # Captures envoyées par WhatsApp pendant le travail : pas du code.
 /WhatsApp Image*.jpeg
+
+# Fichiers remis aux élèves, quand le stockage Cellar est absent en local
+/documents/

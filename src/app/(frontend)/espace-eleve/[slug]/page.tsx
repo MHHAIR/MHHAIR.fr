@@ -5,7 +5,7 @@ import { LessonVideo } from "@/components/eleve/LessonVideo";
 import { ProgressBar, progressLabel } from "@/components/eleve/ProgressBar";
 import { SubmitButton } from "@/components/eleve/SubmitButton";
 import { loginUrl } from "@/lib/auth0";
-import { completedOf, getCurrentUser, payloadClient } from "@/lib/data";
+import { completedOf, getCurrentUser, payloadClient, relationId } from "@/lib/data";
 import { setLessonDone } from "../actions";
 
 export const metadata: Metadata = { title: "Ma formation", robots: { index: false } };
@@ -99,6 +99,20 @@ export default async function LessonPage({ params, searchParams }: Props) {
   const notes = unlocked ? current.notes : null;
   const embed = videoUrl ? embedUrl(videoUrl) : null;
   const lessonHref = (id: string | null | undefined) => `/espace-eleve/${course.slug}?lecon=${id ?? ""}`;
+
+  // Bonus files of the course. Only their names are read here; the download route checks access again.
+  const documentIds = access === "full" ? (course.documents ?? []).map(relationId).filter((id) => id > 0) : [];
+  const documents = documentIds.length
+    ? (
+        await payload.find({
+          collection: "documents",
+          where: { id: { in: documentIds } },
+          limit: documentIds.length,
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs.sort((a, b) => documentIds.indexOf(a.id) - documentIds.indexOf(b.id))
+    : [];
   const salesHref = `/formations/${course.slug}`;
 
   return (
@@ -259,6 +273,30 @@ export default async function LessonPage({ params, searchParams }: Props) {
               </Link>
             )}
           </nav>
+        )}
+
+        {documents.length > 0 && (
+          <section aria-labelledby="documents-titre" className="mt-8 border-t border-line pt-6">
+            <h2 id="documents-titre" className="eyebrow">
+              Documents de la formation
+            </h2>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {documents.map((document) => (
+                <li key={document.id}>
+                  {/* A plain link: the route answers with the file itself, not with a page. */}
+                  <a
+                    href={`/espace-eleve/${course.slug}/documents/${document.id}`}
+                    className="flex min-h-14 items-center justify-between gap-4 rounded-[var(--radius)] border border-line px-5 py-3 hover:border-ink"
+                  >
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{document.title}</span>
+                    <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                      Télécharger
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {enrollment && lessons.length > 0 && doneCount === lessons.length && (

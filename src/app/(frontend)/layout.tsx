@@ -85,6 +85,14 @@ export default async function FrontendLayout({ children }: { children: ReactNode
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {/* Photos and videos are the academy's work: no "save image as" menu and no dragging them out
+            of the page. This discourages copying; a screenshot can never be prevented. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "for(const t of['contextmenu','dragstart'])document.addEventListener(t,e=>{if(e.target instanceof Element&&e.target.closest('img,picture,video'))e.preventDefault()})",
+          }}
+        />
       </head>
       <body className="flex min-h-dvh flex-col">
         <a
