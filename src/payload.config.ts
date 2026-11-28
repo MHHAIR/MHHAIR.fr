@@ -33,7 +33,14 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
-    meta: { titleSuffix: " · MHHair" },
+    // Same tab icon as the public site, in place of Payload's own.
+    meta: {
+      titleSuffix: " · MHHair",
+      icons: [
+        { rel: "icon", type: "image/png", url: "/images/favicon.png" },
+        { rel: "apple-touch-icon", type: "image/png", url: "/images/apple-icon.png" },
+      ],
+    },
     // French day/month order in every list and date field.
     dateFormat: "dd/MM/yyyy HH:mm",
     // The admin opens in the cream look of the site; the owner can still switch to dark in her account.

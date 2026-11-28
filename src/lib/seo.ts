@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const SITE_NAME = "MHHair";
-export const DEFAULT_SHARE_IMAGE = "/images/About.jpg";
+export const DEFAULT_SHARE_IMAGE = "/images/partage.jpg";
 
 /**
  * Title, description, canonical address and share card of a public page.

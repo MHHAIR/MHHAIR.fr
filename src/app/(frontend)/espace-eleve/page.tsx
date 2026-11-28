@@ -25,7 +25,7 @@ function CourseRow({ course, children }: { course: Course; children: ReactNode }
   return (
     <li className="card zoom-hover overflow-hidden">
       <Link href={`/espace-eleve/${course.slug}`} className="grid h-full sm:grid-cols-[11rem_1fr]">
-        <div className="zoom-frame relative aspect-[16/10] bg-inverse sm:aspect-auto">
+        <div className="zoom-frame relative aspect-video bg-inverse sm:aspect-auto">
           <Photo media={course.image} sizes="(min-width: 640px) 180px, 100vw" />
         </div>
         <div className="min-w-0 p-6">
@@ -217,7 +217,7 @@ export default async function StudentHomePage() {
                 href={`/espace-eleve/${featured.course.slug}`}
                 className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
               >
-                <div className="zoom-frame relative aspect-[16/10] bg-inverse lg:aspect-auto lg:min-h-[22rem]">
+                <div className="zoom-frame relative aspect-video bg-inverse lg:aspect-auto lg:min-h-[22rem]">
                   <Photo
                     media={featured.course.image}
                     sizes="(min-width: 1024px) 50vw, 100vw"

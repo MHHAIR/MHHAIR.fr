@@ -12,7 +12,8 @@ export function CourseCard({ course, owned = false }: { course: Course; owned?: 
 
   return (
     <article className="card zoom-hover flex h-full flex-col overflow-hidden">
-      <Link href={href} className="zoom-frame relative block aspect-[16/10] bg-inverse" tabIndex={-1} aria-hidden="true">
+      {/* 16:9, the proportions of the covers, so their titles are never cut on the sides. */}
+      <Link href={href} className="zoom-frame relative block aspect-video bg-inverse" tabIndex={-1} aria-hidden="true">
         {/* Group photos keep the faces: the crop favours the upper part of the image. */}
         <Photo media={course.image} sizes="(min-width: 1024px) 560px, 100vw" className="object-[center_30%]" />
       </Link>

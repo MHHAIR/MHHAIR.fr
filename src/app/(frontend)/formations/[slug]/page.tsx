@@ -106,7 +106,7 @@ export default async function CoursePage({ params }: Props) {
             {course.tag && <p className="eyebrow rise">{course.tag}</p>}
             <h1 className="rise mt-3 text-4xl md:text-6xl">{course.title}</h1>
             <p className="rise mt-5 max-w-2xl text-lg text-muted md:text-xl">{course.short}</p>
-            <div className="relative mt-8 aspect-[16/10] overflow-hidden rounded-[var(--radius)] bg-inverse">
+            <div className="relative mt-8 aspect-video overflow-hidden rounded-[var(--radius)] bg-inverse">
               <Photo media={course.image} sizes="(min-width: 1024px) 680px, 100vw" priority className="unveil" />
             </div>
           </div>

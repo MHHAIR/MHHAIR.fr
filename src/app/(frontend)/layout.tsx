@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
     // Paste the code given by Google Search Console in this variable to prove ownership of the site.
     verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined },
-    icons: { icon: "/images/logo-noir.png" },
+    icons: { icon: "/images/favicon.png", apple: "/images/apple-icon.png" },
   };
 }
 
